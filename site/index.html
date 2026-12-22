@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowStoke: where it's snowing at US ski areas</title>
+<meta name="description" content="A map of the new snow at every US ski area from NOAA's National Snowfall Analysis, with each resort's owner, the Weather Service forecast, links to its webcams, snow report and trail map, ski news, and where to ride in the Chamonix valley.">
+<meta property="og:title" content="SnowStoke">
+<meta property="og:description" content="Where it's snowing at every US ski area: NOAA's snowfall map, Weather Service forecasts, owners, webcams and trail map links, ski news and Chamonix.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1b4b75">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <a class="brand" href="#map" aria-label="SnowStoke: the snow map">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff" fill-opacity=".14"/><path d="M4 32 L15 17 L21 25 L27 13 L36 32 Z" fill="#cfe4f7"/><path d="M27 13 L31 21 L28 20 L26 23 L23 20 Z" fill="#fff"/><path d="M15 17 L18.5 22 L16.5 21.5 L15 23 L13 21 Z" fill="#fff"/></svg>
+        <h1>SnowStoke</h1>
+      </a>
+      <span class="when" id="when">Loading…</span>
+      <span class="spacer"></span>
+      <label class="search" for="q">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input id="q" type="search" placeholder="Search resorts, towns, owners" aria-label="Search resorts" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <a class="tab" id="tabMap" href="#map">Snow map</a>
+      <a class="tab" id="tabAll" href="#resorts">All resorts <span id="allCount"></span></a>
+      <a class="tab" id="tabNews" href="#news">News</a>
+      <a class="tab" id="tabCham" href="#chamonix">Chamonix</a>
+    </nav>
+    <div class="filters" id="filters" hidden>
+      <label for="fState">State<select id="fState"><option value="">All states</option></select></label>
+      <label for="fOwner">Owner<select id="fOwner"><option value="">All owners</option></select></label>
+    </div>
+    <div class="seg" id="snowModes" role="group" aria-label="Snowfall period" hidden>
+      <button type="button" data-k="24h">Last 24 hours</button>
+      <button type="button" data-k="72h">Last 3 days</button>
+      <button type="button" data-k="season">Season so far</button>
+    </div>
+    <div class="seg" id="newsModes" role="group" aria-label="Which news" hidden>
+      <button type="button" data-k="all">All ski news</button>
+      <button type="button" data-k="alps">Chamonix &amp; the Alps</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main" tabindex="-1">
+  <section id="snow" hidden></section>
+  <section id="all" hidden></section>
+  <section id="news" hidden></section>
+  <section id="cham" hidden></section>
+  <section id="detail" hidden></section>
+</main>
+
+<footer>
+  <div class="wrap" id="foot">
+    <p><b>Where the numbers come from.</b> New snow is NOAA’s National Snowfall Analysis, from the National Operational Hydrologic Remote Sensing Center: an estimate on a grid of 4 km squares, built from weather-station snow reports, radar and weather models. SnowStoke reads it at each ski area’s location, so it can differ from what a resort reports on its own mountain. It covers the lower 48 states, not Alaska.</p>
+    <p>Forecasts and storm warnings come live from the National Weather Service. The Chamonix ranking comes live from Météo-France’s forecast model through <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0). Owners come from the resort groups’ own lists, Wikipedia and the news, with a source for each. Runs open, webcams and trail maps link to each resort’s own site and to OnTheSnow. News headlines come from the public feeds of the sites named with each story. State outlines: US Census Bureau.</p>
+    <p>SnowStoke is a personal project, not connected to any resort, NOAA or OnTheSnow. Its full version, with runs open, webcam pictures and trail maps in one place, runs on your own computer: <a href="https://github.com/colinayager-cmd/ski-resort-status-applet#run-snowstoke-on-your-computer" target="_blank" rel="noopener">how to set it up</a>.</p>
+  </div>
+</footer>
+
+<script src="parsers.js"></script>
+<script src="usmap.js"></script>
+<script src="resorts.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

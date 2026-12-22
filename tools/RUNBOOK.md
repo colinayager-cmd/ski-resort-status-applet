@@ -11,7 +11,7 @@ Run every `node tools/…` command from WORK (step 1) with `TMPDIR=<scratchpad>/
 
 Work quietly and carefully: fixes and data only. Don't change how the app looks or works, remove resorts, or touch the user's favorites. If something needs the user's decision, say so in your final message instead of acting.
 
-SnowStoke's code also lives in the user's public GitHub repository, colinayager-cmd/ski-resort-status-applet, checked out at `/home/user/ski-resort-status-applet`. It holds the same files as the artifact except `preview/` (rebuilt on each computer; its pictures and reports belong to the resorts and OnTheSnow), plus README.md and .gitignore. Step 7 saves each day's changes there too.
+SnowStoke's code also lives in the user's public GitHub repository, colinayager-cmd/ski-resort-status-applet, checked out at `/home/user/ski-resort-status-applet`. It holds the same files as the artifact except `preview/` (rebuilt on each computer; its pictures and reports belong to the resorts and OnTheSnow), plus README.md, .gitignore and the public web page's files, which exist only there: `site/`, `tools/build-public.js`, `tools/geotiff.js` and `.github/workflows/public-page.yml` (see "The public page" below). Step 7 saves each day's changes there too, and that push rebuilds the public page.
 
 ## 1. Get the app's files
 
@@ -67,9 +67,11 @@ If the call reports a conflict (the user changed the app meanwhile), start again
 Then save the same changes to GitHub:
 
 1. `cd /home/user/ski-resort-status-applet && git pull --ff-only origin main`. If that folder is missing, first `git clone https://github.com/colinayager-cmd/ski-resort-status-applet /home/user/ski-resort-status-applet`.
-2. Copy every file from WORK into it at the same path, except `preview/`. Copy only, never delete: README.md and .gitignore exist only in the repository.
-3. `git add -A && git status --short`: the list should hold only the files you changed today. Commit them with a message that says what changed, such as `Daily update 2026-12-23: owner of Discovery, 2 trail maps`, then `git push origin main`. When nothing changed, skip the commit.
-4. If the pull, commit or push fails, don't force it: say so in your final message.
+2. Copy every file from WORK into it at the same path, except `preview/`. Copy only, never delete: README.md, .gitignore and the public page's files exist only in the repository.
+3. Check that the public page still builds: `TMPDIR=<scratchpad>/tmp node tools/build-public.js --no-snow --out <scratchpad>/public-test` must end with no FAIL line. If one of your changes broke it, fix it or undo the change.
+4. `git add -A && git status --short`: the list should hold only the files you changed today. Commit them with a message that says what changed, such as `Daily update 2026-12-23: owner of Discovery, 2 trail maps`, then `git push origin main`. When nothing changed, skip the commit.
+5. If the pull, commit or push fails, don't force it: say so in your final message.
+6. The push starts the repository's "Public page" workflow, which rebuilds the public page in a few minutes. Check it once, about five minutes after the push: `gh api "repos/colinayager-cmd/ski-resort-status-applet/actions/runs?per_page=1" --jq '.workflow_runs[0] | "\(.status) \(.conclusion) \(.html_url)"'`. If it says `completed failure`, mention the link in your final message.
 
 The repository is public: never commit keys, logs or `preview/`.
 
@@ -77,11 +79,24 @@ The repository is public: never commit keys, logs or `preview/`.
 
 End with a short message:
 
-- what you fixed or changed, and whether it reached GitHub;
+- what you fixed or changed, and whether it reached GitHub and the public page;
 - the health report's FAIL and WARN lines that still stand;
 - anything that needs the user (a site blocking curl, a resort that seems gone, a parser you couldn't fix).
 
 Say the artifact was "updated", never "published".
+
+## The public page
+
+https://colinayager-cmd.github.io/ski-resort-status-applet/ is a public version of SnowStoke that anyone can open. GitHub builds it from the repository with `tools/build-public.js` (the workflow `.github/workflows/public-page.yml`) every hour at :17 and after every push to main. So the daily update's push refreshes it, and the hourly refresh needs to do nothing for it. Its snowfall is NOAA's National Snowfall Analysis (public domain), read at each ski area. The forecasts (National Weather Service) and the Chamonix ranking (Open-Meteo, CC BY 4.0) load live in each visitor's browser.
+
+It may show only what can be republished. Never add any of these to `site/`, `tools/build-public.js` or the page's data.json:
+
+- anything from OnTheSnow beyond links: no runs or lifts open, snowfall, mountain stats or trail-map dates;
+- webcam pictures, or the resorts' own reports;
+- the Chamonix tourist office's content, Skiplan's lift status or the avalanche bulletin (links only);
+- the trip's dates, countdown or picks (the page doesn't load trip.js).
+
+`site/` and the two tools exist only in the repository. When a change to the artifact's files touches what the page uses (the weather, news or valley functions in parsers.js, the fields in directory.js, usmap.js, or the styles in index.html), check that the page still builds and looks right: `node tools/build-public.js --no-snow`, then `node tools/serve.js --public`.
 
 ## Hourly refresh (every hour)
 
@@ -92,7 +107,7 @@ The user asked for SnowStoke to update every hour. This lighter run, separate fr
 3. In WORK: `mkdir -p <scratchpad>/tmp && TMPDIR=<scratchpad>/tmp node tools/build-preview.js --pictures --lists` (about a minute and a half). It ends with a HEALTH REPORT and a PUBLISH line. A state whose list doesn't load keeps its last numbers.
 4. If the report says "kept the old preview", stop and say so in one line. Other FAIL lines don't stop the refresh: mention them, and leave fixes to the daily update. Leave WARN lines to the daily update too.
 5. `publish_files` with `slug`, `base_version` from step 1, `shared_live` if `read` isn't `owner`, `label: "Hourly refresh HH:MM"` (Eastern time), no `mode` (a patch), `files` exactly as the PUBLISH line lists them, and its `remove` list when it isn't empty. On a conflict, start again from step 1.
-6. Finish with one line, such as "Updated SnowStoke: snow at 335 resorts, 47 webcam pictures." Don't add it to the "What's new" log. Nothing goes to GitHub: the refresh changes only `preview/`, which the repository leaves out.
+6. Finish with one line, such as "Updated SnowStoke: snow at 335 resorts, 47 webcam pictures." Don't add it to the "What's new" log. Nothing goes to GitHub: the refresh changes only `preview/`, which the repository leaves out. The public page rebuilds itself on GitHub every hour.
 
 ## Chamonix morning pick (7:07 AM Chamonix time, January 4–12, 2027)
 

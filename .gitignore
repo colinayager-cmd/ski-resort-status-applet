@@ -1,6 +1,9 @@
 # Made by tools/build-preview.js on each computer: the saved conditions, webcam pictures and trail maps.
 # The pictures and reports belong to the resorts and OnTheSnow, so they stay out of this public repository.
 preview/
+# The public web page: tools/build-public.js builds it, on GitHub every hour (see .github/workflows).
+public/
+public.new/
 
 # Logs, secrets, installed packages and system files
 *.log

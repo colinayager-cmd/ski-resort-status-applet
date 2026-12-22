@@ -140,7 +140,12 @@
   const ENH = new Map(RESORTS.map((r) => [slugOf(r), { ...r, key: r.id, id: slugOf(r) }]));
   const nameOf = (r) => ENH.get(r.id)?.name || r.n;
   const tileName = (r) => ENH.get(r.id)?.name || r.sn || r.n;
-  const placeOf = (r) => ENH.get(r.id)?.place || [r.c, r.s === "FR" ? "France" : r.s].filter(Boolean).join(", ");
+  // A ski area's town as the directory has it, without a state code, ZIP code or county after it.
+  const townOf = (r) => {
+    const st = SN[r.s] || r.s, t = String(r.c || "").split(",")[0].replace(/\s*§.*$/, "").replace(new RegExp(`\\s+(${r.s})(\\s+\\d{5}(-\\d{4})?)?$`), "").trim();
+    return t && t !== st ? t : "";
+  };
+  const placeOf = (r) => ENH.get(r.id)?.place || [townOf(r), r.s === "FR" ? "France" : r.s].filter(Boolean).join(", ");
   const otsPage = (r, page) => (r.o ? `https://${r.oh || "www.onthesnow.com"}/${r.o[1]}/${r.id}/${page}` : null);
   // How to read a resort: its own definition (resorts.js) or OnTheSnow alone.
   function def(id) {
@@ -175,7 +180,7 @@
     osm: store.json(K.osm, {}) || {}, osmErr: {}, osmBusy: new Set(),
     dataAt: null, previewAt: null, selected: initialSel(), cam: {}, images: {}, busy: false, ffmpeg: undefined,
     q: "", fState: "", fOwner: "", fOpen: false, sort: { k: "name", dir: 1 }, page: 150,
-    snowMode: ["24h", "72h", "next3", "next7"].includes(store.get(K.snowMode)) ? store.get(K.snowMode) : "24h", snowAllOpen: false, snowStatesOpen: false, snowPin: null,
+    snowMode: ["24h", "72h", "next3", "next7"].includes(store.get(K.snowMode)) ? store.get(K.snowMode) : "24h", snowAllOpen: false, snowStatesOpen: false, snowPin: null, snowStack: [],
     news: null, newsBusy: false, newsErr: [], newsSeen: store.get(K.newsSeen), newsSeenOpen: null, newsFilter: ["all", "mine", "alps"].includes(store.get(K.newsFilter)) ? store.get(K.newsFilter) : "all",
     valley: null, valleyBusy: false, valleyErr: null, valleyErrAt: 0, valleyDay: null, cham: null, chamBusy: false, chamErr: null, chamErrAt: 0,
     ev: {}, evDay: null, evBusy: null, evProg: { done: 0, total: 0 },
@@ -951,7 +956,9 @@
     rows.sort(byVal);
     return { s, n: SN[s] || s, ids, rows, none, avg: rows.length ? rows.reduce((a, x) => a + x.v, 0) / rows.length : null };
   }
-  const statesFor = (k) => Object.keys(DIR.states).map((s) => stateSnow(s, k));
+  // Only states with a ski area (the directory's state list can hold one whose only ski area was removed).
+  const HAS_AREAS = new Set(ALL.map((r) => r.s));
+  const statesFor = (k) => Object.keys(DIR.states).filter((s) => HAS_AREAS.has(s)).map((s) => stateSnow(s, k));
   // A state's shade: no ski areas at all, no numbers (yet), or its average's step on the scale.
   const stateCls = (x, m) => (!x ? "nsa" : has(x.avg) ? binOf(x.avg, m) : "nr");
   function snowScale(m) {
@@ -975,7 +982,7 @@
     const rows = sts.flatMap((x) => x.rows);
     const snowyS = sts.filter((x) => has(x.avg) && x.avg >= 0.05).sort((a, b) => b.avg - a.avg || a.n.localeCompare(b.n));
     const top = rows.filter((x) => x.v >= 0.05).sort(byVal)[0];
-    if (state.snowPin && !byS.has(state.snowPin)) state.snowPin = null;
+    if (state.snowPin && !byS.has(state.snowPin)) { state.snowPin = null; state.snowStack = []; }
     const sum = !rows.length
       ? (state.listsBusy ? "Loading every state’s snow report…" : state.live ? "No snow reports yet." : "The snow reports load in the desktop app.")
       : !snowyS.length
@@ -993,36 +1000,18 @@
         return sv("path", { d: st.d, class: stateCls(a && byS.get(a), m), "data-n": st.n, "data-s": a });
       })),
       sv("g", { class: "hl" }, sv("path", { class: "pin" }), sv("path", { class: "hov" })),
+      sv("g", { class: "grp" }),
       sv("g", { class: "rs" }),
       sv("g", { class: "labels" }));
     const tip = h("div", { class: "tip stip", "aria-hidden": "true", hidden: true });
-    const back = h("button", { class: "mback", type: "button", onclick: () => pinState(null) }, "← All states");
+    const back = h("button", { class: "mback", type: "button", onclick: () => (state.snowStack.length ? popArea() : pinState(null)) }, "← All states");
     const box = h("div", { class: "mapbox" }, map, tip, back);
     box._m = m;
     box._byS = byS;
     box.addEventListener("pointermove", stateHover);
     box.addEventListener("pointerleave", () => stateHoverOff(box));
     box.addEventListener("pointerdown", (e) => { box._ptype = e.pointerType; });
-    box.addEventListener("click", (e) => {
-      if (e.target.closest?.(".mback") || box._anim) return;
-      const t = stateAt(box, e);
-      const zoomable = (x) => !!x?.s && (box._byS.get(x.s)?.ids.length || 0) > 0;
-      if (state.snowPin) {
-        const pt = ptOf(box, e), r = pt && markAt(box, pt);
-        if (r) {
-          // On a touch screen the first tap shows the ski area's numbers and the second opens it.
-          if (box._ptype === "touch" && box._tapped !== r.id) { box._tapped = r.id; markHover(box, r, e); return; }
-          select(r.id, "snow");
-          return;
-        }
-        box._tapped = null;
-        if (t?.s === state.snowPin) return;
-        stateHoverOff(box);
-        pinState(zoomable(t) ? t.s : null);
-        return;
-      }
-      if (zoomable(t)) { stateHoverOff(box); pinState(t.s); }
-    });
+    box.addEventListener("click", (e) => mapClick(box, e));
     const detS = h("details", { class: "snowall", open: state.snowStatesOpen || null }, h("summary", { text: `Every state’s average (${byS.size})` }));
     detS.addEventListener("toggle", () => { state.snowStatesOpen = detS.open; if (detS.open) fillStateTable(detS); });
     const det = h("details", { class: "snowall", open: state.snowAllOpen || null }, h("summary", { text: `Every resort’s snowfall (${rows.length})` }));
@@ -1041,7 +1030,10 @@
   }
   const mapCaption = (m) => {
     const x = state.snowPin ? SN[state.snowPin] || state.snowPin : null;
-    if (x) return `Each dot is one of ${x}’s ski areas, colored by ${m.past ? `the new snow it reported ${m.what}` : `OnTheSnow’s forecast ${m.what}`}. Point at a dot for its numbers, click it to open the resort, or click another state to move there.`;
+    const what = m.past ? `the new snow it reported ${m.what}` : `OnTheSnow’s forecast ${m.what}`;
+    const crowd = " Where ski areas sit too close together to name, a dashed box gathers them: click it to zoom in on those mountains.";
+    if (curArea()) return `Each dot is a ski area, colored by ${what}. Point at a dot for its numbers or click it to open the resort.${crowd}`;
+    if (x) return `Each dot is one of ${x}’s ski areas, colored by ${what}. Point at a dot for its numbers, click it to open the resort, or click another state to move there.${crowd}`;
     return (m.past ? `Each state’s color is the average new snow at its ski areas that reported ${recent(m)}.` : "Each state’s color is the average of OnTheSnow’s forecast for its ski areas.")
       + ` Point at a state to see every ski area’s ${m.past ? "snowfall" : "forecast"}, or click it to zoom in on its ski areas. Alaska is shown smaller, bottom left.`;
   };
@@ -1057,8 +1049,8 @@
     const snowyS = sts.filter((x) => has(x.avg) && x.avg >= 0.05).sort((a, b) => b.avg - a.avg || a.n.localeCompare(b.n));
     const snowyR = sts.flatMap((x) => x.rows).filter((x) => x.v >= 0.05).sort(byVal);
     const empty = sts.some((x) => x.rows.length) ? "No snow anywhere for this period." : "Nothing to show yet.";
-    return h("aside", { class: "panel toplist", "aria-label": pin ? `Ski areas in ${pin.n}` : "Most snow" },
-      pin ? statePanel(pin, m) : [
+    return h("aside", { class: "panel toplist", "aria-label": curArea() ? `Ski areas in ${curArea().name}` : pin ? `Ski areas in ${pin.n}` : "Most snow" },
+      curArea() ? areaPanel(curArea(), m) : pin ? statePanel(pin, m) : [
         h("h3", { text: m.past ? "Most snow by state" : "Most snow forecast by state" }),
         snowyS.length ? h("ol", {}, snowyS.slice(0, 8).map((x, i) => h("li", {}, h("button", { type: "button", onclick: () => pinState(x.s) },
           h("span", { class: "rk", text: String(i + 1) }), h("span", { class: "nm" }, x.n, h("small", { text: `average of ${plural(x.rows.length, "ski area")}` })), h("span", { class: "v", text: inch(x.avg) })))))
@@ -1075,20 +1067,28 @@
       h("p", { class: "src", text: !x.ids.length ? "No snow reports from this state’s ski areas."
         : has(x.avg) ? `${inch(x.avg)} on average ${m.what}: ${m.past ? `${x.rows.length} of ${plural(x.ids.length, "ski area")} reported` : `OnTheSnow’s forecast for ${plural(x.rows.length, "ski area")}`}.`
         : m.past ? `None of its ${plural(x.ids.length, "ski area")} reported ${recent(m)}.` : "No forecast yet." }),
-      x.rows.length ? h("ol", { class: "sres" }, x.rows.map((r, i) => {
-        const li = resortItem(r, i, statusText(dataFor(r.id)?.status));
-        const lit = (on) => { const box = document.querySelector("#snow .mapbox"); if (box) markOn(box, on ? r.id : null); };
-        li.addEventListener("pointerenter", () => lit(true));
-        li.addEventListener("pointerleave", () => lit(false));
-        li.addEventListener("focusin", () => lit(true));
-        li.addEventListener("focusout", () => lit(false));
-        return li;
-      })) : null,
+      h("div", { class: "areasnav", hidden: true }),
+      x.rows.length ? litList(x.rows, (r) => statusText(dataFor(r.id)?.status)) : null,
       none.length && x.rows.length ? h("p", { class: "src", text: `${m.past ? `No report ${recent(m)}` : "No forecast"}: ${listAnd(none)}.` }) : null);
   }
   // Pick a state (or none) on the map: outline it and list its ski areas beside the map.
   function pinState(s) {
     state.snowPin = s || null;
+    state.snowStack = [];
+    refreshMapSide();
+  }
+  // Zoom into a mountain area inside the state (they nest), or back out one level.
+  function pushArea(g) {
+    state.snowStack.push({ name: g.name, ids: g.ids });
+    refreshMapSide();
+  }
+  function popArea() {
+    state.snowStack.pop();
+    refreshMapSide();
+  }
+  const curArea = () => state.snowStack[state.snowStack.length - 1] || null;
+  // After a state or mountain area is picked: the list beside the map, the scale, the caption, then the glide.
+  function refreshMapSide() {
     const box = document.querySelector("#snow .mapbox");
     if (!box) return;
     document.querySelector("#snow .toplist")?.replaceWith(snowAside(box._m, [...box._byS.values()]));
@@ -1096,6 +1096,7 @@
     const cap = document.querySelector("#snow .usmap .mcap");
     if (cap) cap.textContent = mapCaption(box._m);
     box._tapped = null;
+    stateHoverOff(box);
     setPinOutline(box);
     setZoom(box, true);
   }
@@ -1105,30 +1106,46 @@
     if (!POS.has(id)) { const r = BY.get(id); POS.set(id, MAPD && has(r?.la) && has(r?.lo) ? MAPD.project(r.lo, r.la, r.s) : null); }
     return POS.get(id);
   };
-  // The part of the map to show: all of it, or the picked state and its ski areas, in the map's own proportions.
-  function zoomBox(box, s) {
-    const W = MAPD.w, H = MAPD.h, p = s && box.querySelector(`.states path[data-s="${s}"]`);
-    if (!p) return [0, 0, W, H];
-    const bb = p.getBBox();
-    let x0 = bb.x, y0 = bb.y, x1 = bb.x + bb.width, y1 = bb.y + bb.height;
-    for (const id of BY_STATE.get(s) || []) { const q = posOf(id); if (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } }
-    const pad = Math.max(x1 - x0, y1 - y0) * 0.07 + 8, ar = W / H;
+  // The smallest part of the map a mountain area's zoom shows (about 30 km across), so close neighbors don't zoom in forever.
+  const MIN_VIEW = () => MAPD.w / 150;
+  function fitBox(x0, y0, x1, y1, pad, min) {
+    const W = MAPD.w, H = MAPD.h, ar = W / H;
     let vw = x1 - x0 + 2 * pad, vh = y1 - y0 + 2 * pad;
     if (vw / vh > ar) vh = vw / ar; else vw = vh * ar;
-    if (vw < W / 9) { vw = W / 9; vh = vw / ar; }
+    if (vw < min) { vw = min; vh = vw / ar; }
     return [(x0 + x1) / 2 - vw / 2, (y0 + y1) / 2 - vh / 2, vw, vh];
+  }
+  // The part of the map to show: all of it, the picked state and its ski areas, or a mountain area, in the map's own proportions.
+  function zoomBox(box, s) {
+    const p = s && box.querySelector(`.states path[data-s="${s}"]`);
+    if (!p) return [0, 0, MAPD.w, MAPD.h];
+    const a = curArea();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    const grow = (q) => { if (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } };
+    if (a) {
+      for (const id of a.ids) grow(posOf(id));
+      return fitBox(x0, y0, x1, y1, Math.max(x1 - x0, y1 - y0) * 0.16 + MIN_VIEW() * 0.08, MIN_VIEW());
+    }
+    const bb = p.getBBox();
+    grow([bb.x, bb.y]); grow([bb.x + bb.width, bb.y + bb.height]);
+    for (const id of BY_STATE.get(s) || []) grow(posOf(id));
+    // A small state still shows its neighbors (at least a ninth of the map's width).
+    return fitBox(x0, y0, x1, y1, Math.max(x1 - x0, y1 - y0) * 0.07 + 8, MAPD.w / 9);
   }
   // Glide to the picked state (or back out), then draw its ski areas.
   function setZoom(box, animate) {
     const svgEl = box.querySelector("svg"), to = zoomBox(box, state.snowPin);
     const vb = svgEl.viewBox.baseVal, from = [vb.x, vb.y, vb.width, vb.height];
+    const a = curArea();
     box.classList.toggle("zoomed", !!state.snowPin);
-    box.querySelector(".mback").hidden = !state.snowPin;
+    const back = box.querySelector(".mback");
+    back.hidden = !state.snowPin;
+    back.textContent = !a ? "← All states" : "← " + (state.snowStack.length > 1 ? state.snowStack[state.snowStack.length - 2].name : SN[state.snowPin] || state.snowPin);
     for (const q of box.querySelectorAll(".states path.on")) q.classList.remove("on");
     if (state.snowPin) box.querySelector(`.states path[data-s="${state.snowPin}"]`)?.classList.add("on");
-    box.querySelector(".rs").replaceChildren();
-    box.querySelector(".labels").replaceChildren();
+    for (const sel of [".rs", ".grp", ".labels"]) box.querySelector(sel).replaceChildren();
     box._marks = [];
+    box._groups = [];
     cancelAnimationFrame(box._anim || 0);
     box._anim = 0;
     const done = () => { svgEl.setAttribute("viewBox", to.map((v) => v.toFixed(2)).join(" ")); box._anim = 0; drawSnowLabels(); };
@@ -1173,6 +1190,7 @@
     const tip = box.querySelector(".tip");
     box.style.cursor = "pointer";
     box.querySelector(".hl .hov").removeAttribute("d");
+    groupOn(box, null);
     if (box._hover !== "r:" + r.id || tip.hidden) {
       box._hover = "r:" + r.id;
       markOn(box, r.id);
@@ -1226,18 +1244,24 @@
     box.querySelector(".tip").hidden = true;
     box.querySelector(".hl .hov").removeAttribute("d");
     markOn(box, null);
+    groupOn(box, null);
   }
   // Pointing at a state outlines it and lists its ski areas' snowfall beside the pointer.
   function stateHover(e) {
     const box = e.currentTarget;
     if (box._anim) return;
     if (state.snowPin) {
-      const pt = ptOf(box, e), r = pt && markAt(box, pt);
+      const pt = ptOf(box, e);
+      const g = pt && groupAt(box, pt);
+      if (g) { groupHover(box, g, e); return; }
+      const r = pt && markAt(box, pt);
       if (r) { markHover(box, r, e); return; }
+      if (curArea()) { stateHoverOff(box); return; }
     }
     const t = stateAt(box, e);
     if (!t || (state.snowPin && t.s === state.snowPin)) { stateHoverOff(box); return; }
     markOn(box, null);
+    groupOn(box, null);
     const tip = box.querySelector(".tip");
     const x = t.s ? box._byS.get(t.s) : null;
     box.style.cursor = x ? "pointer" : "";
@@ -1293,42 +1317,213 @@
       lab.append(sv("text", { x: c.x.toFixed(1), y: (c.y + fs * 0.35).toFixed(1), "text-anchor": "middle", "font-size": fs.toFixed(1), "stroke-width": (3.5 * k).toFixed(2) }, text));
     }
   }
-  // The zoomed-in state's ski areas as dots in the scale's colors, named where the name fits (snowiest first).
+  // Mountain areas: where ski areas sit too close together to name, a dashed box gathers them to zoom into.
+  // Names for the groups: [name, longitude, latitude, reach in km]. A group takes the most specific name whose reach
+  // covers at least three quarters of its ski areas (else 60%), never one from the levels above it and never one more
+  // than three times the group's size; else "Around" the town of its middle ski area.
+  const AREA_NAMES = [
+    ["Lake Tahoe", -120.1, 39.1, 45], ["North Lake Tahoe & Truckee", -120.24, 39.27, 22], ["Donner Summit", -120.34, 39.32, 7], ["South Lake Tahoe", -120.0, 38.83, 28],
+    ["Sierra Nevada", -119.9, 38.5, 230], ["Central Sierra", -119.35, 37.55, 60], ["Mammoth & June Lake", -119.06, 37.71, 15], ["Southern California", -117.4, 34.3, 75], ["San Gabriel Mountains", -117.78, 34.33, 22], ["Big Bear", -116.93, 34.23, 15],
+    ["Mount Hood", -121.7, 45.35, 15], ["Snoqualmie Pass", -121.4, 47.4, 12], ["Cascades", -121.2, 47.6, 150], ["North Idaho", -116.4, 47.6, 110], ["Boise & McCall", -116.1, 44.25, 90], ["Western Montana", -113.3, 46.6, 220], ["McCall", -116.14, 44.85, 25], ["Sun Valley", -114.35, 43.68, 30], ["Bozeman & Big Sky", -111.15, 45.55, 45], ["Jackson Hole", -110.86, 43.62, 30],
+    ["Salt Lake & Park City", -111.57, 40.6, 25], ["Cottonwood Canyons", -111.62, 40.6, 6], ["Park City", -111.5, 40.65, 5], ["Ogden Valley", -111.83, 41.31, 15], ["Logan", -111.65, 41.95, 15], ["Northern Utah", -111.7, 41.1, 110],
+    ["Summit County", -106.0, 39.57, 22], ["Vail Valley", -106.45, 39.62, 12], ["Central Colorado", -106.15, 39.6, 70], ["Winter Park & the Front Range", -105.68, 39.88, 30], ["Steamboat Springs", -106.81, 40.47, 8],
+    ["San Juan Mountains", -107.74, 37.79, 30], ["Aspen", -106.85, 39.2, 15], ["Enchanted Circle", -105.36, 36.55, 25], ["Anchorage", -149.6, 61.2, 50],
+    ["Northern Michigan", -84.95, 45.2, 50], ["Detroit area", -83.6, 42.68, 35], ["Western Upper Peninsula", -89.2, 46.4, 110], ["Traverse City area", -85.8, 44.75, 45], ["Grand Rapids area", -85.6, 43.0, 45],
+    ["Milwaukee area", -88.23, 43.3, 35], ["Wisconsin Dells", -89.69, 43.52, 25], ["Lake Geneva", -88.33, 42.62, 20], ["Twin Cities", -93.15, 44.85, 70], ["Northern Minnesota", -92.3, 47.3, 140], ["Southern Wisconsin", -89.0, 43.1, 120], ["Northern Wisconsin", -89.6, 45.7, 140], ["Chicago area", -88.2, 41.97, 40],
+    ["White Mountains", -71.45, 44.12, 45], ["Mount Washington Valley", -71.17, 44.12, 18], ["Franconia & Lincoln", -71.65, 44.1, 15], ["Lakes Region", -71.35, 43.62, 25], ["Dartmouth & Sunapee", -72.15, 43.55, 30], ["Southern New Hampshire", -71.75, 43.06, 40],
+    ["Northern Vermont", -72.8, 44.45, 50], ["Stowe & Smugglers’ Notch", -72.78, 44.55, 6], ["Mad River Valley", -72.91, 44.19, 6], ["Central Vermont", -72.8, 43.9, 45], ["Killington & Okemo", -72.76, 43.55, 22], ["Southern Vermont", -72.85, 43.25, 55], ["Northeast Kingdom", -71.95, 44.56, 15],
+    ["Catskills", -74.35, 42.2, 45], ["Lake George", -73.74, 43.42, 25], ["Adirondacks", -74.1, 43.9, 110], ["Lake Placid area", -74.1, 44.3, 40], ["Central New York", -76.07, 42.7, 25], ["Finger Lakes", -77.3, 42.6, 30], ["Western New York", -78.2, 42.45, 90], ["Hudson Valley", -73.95, 41.45, 35],
+    ["Western Maine", -70.6, 44.6, 90], ["Bethel", -70.75, 44.46, 15], ["Sugarloaf & Saddleback", -70.42, 45.0, 15], ["Aroostook", -68.15, 46.8, 50],
+    ["Berkshires", -73.17, 42.42, 30], ["Boston area", -71.4, 42.45, 35], ["Central Connecticut", -72.95, 41.65, 35],
+    ["Poconos", -75.45, 41.05, 55], ["Western Pennsylvania", -79.1, 40.4, 120], ["Laurel Highlands", -79.25, 40.1, 15], ["North Jersey", -74.3, 41.0, 30], ["High Country (Boone)", -81.77, 36.16, 15], ["Canaan Valley", -79.45, 39.05, 15],
+  ];
+  const km = (lo1, la1, lo2, la2) => { const R = 6371, r = Math.PI / 180, dl = (la2 - la1) * r, dn = (lo2 - lo1) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+  function areaName(ids, above) {
+    const rs = ids.map((id) => BY.get(id));
+    let diam = 0;
+    for (const x of rs) for (const y of rs) diam = Math.max(diam, km(x.lo, x.la, y.lo, y.la));
+    const cover = AREA_NAMES.filter(([n, , , reach]) => !above.includes(n) && reach <= Math.max(25, 3 * diam)).map(([n, x, y, reach]) => ({ n, reach, c: rs.filter((r) => km(r.lo, r.la, x, y) <= reach).length / rs.length }));
+    for (const min of [0.75, 0.6]) {
+      const best = cover.filter((x) => x.c >= min).sort((a, b) => a.reach - b.reach)[0];
+      if (best) return best.n;
+    }
+    const lo = rs.reduce((a, r) => a + r.lo, 0) / rs.length, la = rs.reduce((a, r) => a + r.la, 0) / rs.length;
+    const mid = rs.slice().sort((a, b) => km(lo, la, a.lo, a.la) - km(lo, la, b.lo, b.la)).find((r) => townOf(r));
+    return mid ? `Around ${townOf(mid)}` : `${rs.length} ski areas`;
+  }
+  // Groups of three or more ski areas within 26 pixels of one of them, the most crowded first.
+  function groupMarks(marks, k) {
+    const R = 26 * k;
+    const near = new Map(marks.map((a) => [a, marks.filter((b) => b !== a && Math.hypot(a.x - b.x, a.y - b.y) < R)]));
+    const order = [...marks].sort((a, b) => near.get(b).length - near.get(a).length || a.id.localeCompare(b.id));
+    const used = new Set(), groups = [];
+    for (const a of order) {
+      if (used.has(a)) continue;
+      const mem = [a, ...near.get(a)].filter((x) => !used.has(x));
+      if (mem.length < 3) continue;
+      for (const x of mem) used.add(x);
+      groups.push(mem);
+    }
+    return groups;
+  }
+  function groupAt(box, pt) {
+    let best = null;
+    for (const g of box._groups || []) {
+      const pad = 3 * pt.k;
+      if (pt.x >= g.x0 - pad && pt.x <= g.x1 + pad && pt.y >= g.y0 - pad && pt.y <= g.y1 + pad && (!best || (g.x1 - g.x0) * (g.y1 - g.y0) < (best.x1 - best.x0) * (best.y1 - best.y0))) best = g;
+    }
+    return best;
+  }
+  function groupOn(box, g) {
+    for (const r of box.querySelectorAll(".grp rect.on")) r.classList.remove("on");
+    if (g) box.querySelector(`.grp rect[data-g="${g.i}"]`)?.classList.add("on");
+  }
+  function groupTip(g, m, touch) {
+    const rows = g.ids.map((id) => ({ id, v: snowVal(id, m.k) })).filter((x) => has(x.v)).sort(byVal);
+    const avg = rows.length ? rows.reduce((s, x) => s + x.v, 0) / rows.length : null;
+    return [h("b", { text: g.name }),
+      has(avg) ? h("span", { class: "tv" }, inch(avg), h("small", { text: ` average ${m.what}` })) : null,
+      h("span", { class: "tm", text: plural(g.ids.length, "ski area") }),
+      rows.length ? h("ol", { class: "tl" }, rows.slice(0, 8).map((r) => h("li", {}, h("span", { class: "tn", text: tileName(BY.get(r.id)) }), h("span", { class: "tvv", text: inch(r.v) })))) : null,
+      rows.length > 8 ? h("span", { class: "tm", text: `and ${rows.length - 8} more` }) : null,
+      h("span", { class: "tm", text: touch ? "Tap to zoom in" : "Click to zoom in" })];
+  }
+  function groupHover(box, g, e) {
+    const tip = box.querySelector(".tip");
+    box.style.cursor = "zoom-in";
+    box.querySelector(".hl .hov").removeAttribute("d");
+    markOn(box, null);
+    if (box._hover !== "g:" + g.i || tip.hidden) {
+      box._hover = "g:" + g.i;
+      groupOn(box, g);
+      put(tip, groupTip(g, box._m, box._ptype === "touch"));
+      tip.hidden = false;
+    }
+    placeTip(box, tip, e);
+  }
+  // The buttons beside the map for the groups drawn on it (the same zoom, from the keyboard).
+  function fillAreasNav(groups) {
+    const nav = document.querySelector("#snow .spanel .areasnav");
+    if (!nav) return;
+    nav.hidden = !groups.length;
+    put(nav, groups.length ? [h("p", { text: "Zoom in on" }), groups.map((g) => h("button", { type: "button", onclick: () => pushArea(g) }, g.name, h("small", { text: String(g.ids.length) })))] : null);
+  }
+  // The zoomed-in ski areas as dots in the scale's colors, gathered into groups where they're too close to name.
   function drawResorts(box, k) {
-    const x = box._byS.get(state.snowPin), m = box._m;
-    const g = box.querySelector(".rs"), lab = box.querySelector(".labels"), vb = box.querySelector("svg").viewBox.baseVal;
+    const m = box._m, a = curArea();
+    const g = box.querySelector(".rs"), gg = box.querySelector(".grp"), lab = box.querySelector(".labels"), vb = box.querySelector("svg").viewBox.baseVal;
     g.replaceChildren();
+    gg.replaceChildren();
     box._marks = [];
+    box._groups = [];
+    const x = box._byS.get(state.snowPin);
     if (!x) return;
-    const vals = new Map(x.rows.map((r) => [r.id, r.v]));
+    const inView = (p) => p[0] >= vb.x && p[0] <= vb.x + vb.width && p[1] >= vb.y && p[1] <= vb.y + vb.height;
+    const own = new Set(a ? a.ids : x.ids);
+    // In a mountain area, its neighbors in view are drawn too, paler.
+    const ids = a ? SNOW_IDS.filter((id) => own.has(id) || (posOf(id) && inView(posOf(id)))) : x.ids;
     const R = 6.5 * k;
-    const marks = x.ids.map((id) => { const p = posOf(id), v = vals.has(id) ? vals.get(id) : null; return p && { id, x: p[0], y: p[1], v, b: binOf(v, m) }; }).filter(Boolean)
-      .sort((a, b) => has(a.v) - has(b.v) || (a.v ?? 0) - (b.v ?? 0) || tileName(BY.get(b.id)).localeCompare(tileName(BY.get(a.id))));
-    g.append(...marks.map((r) => sv("circle", { class: r.b, cx: r.x.toFixed(2), cy: r.y.toFixed(2), r: R.toFixed(2), "data-id": r.id })));
-    box._marks = marks;
+    const marks = ids.map((id) => { const p = posOf(id), v = snowVal(id, m.k); return p && { id, x: p[0], y: p[1], v, b: binOf(v, m), out: !own.has(id) }; }).filter(Boolean)
+      .sort((p, q) => q.out - p.out || has(p.v) - has(q.v) || (p.v ?? 0) - (q.v ?? 0) || tileName(BY.get(q.id)).localeCompare(tileName(BY.get(p.id))));
+    const mine = marks.filter((r) => !r.out);
+    const groups = vb.width > MIN_VIEW() * 1.6 ? groupMarks(mine, k) : [];
+    const grouped = new Set(groups.flat());
+    const loose = marks.filter((r) => !grouped.has(r));
     const fs = (vb.width / k < 560 ? 11.5 : 13) * k, hh = fs * 0.92, gap = 0.5 * k, placed = [];
-    const clash = (a) => placed.some((b) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y)
-      || marks.some((d) => d.x + R > a.x && d.x - R < a.x + a.w && d.y + R > a.y && d.y - R < a.y + a.h);
+    const off = (b) => b.x < vb.x + 2 * k || b.x + b.w > vb.x + vb.width - 2 * k || b.y < vb.y + 2 * k || b.y + b.h > vb.y + vb.height - 2 * k;
+    const clash = (b, dots) => placed.some((c) => b.x < c.x + c.w + gap && b.x + b.w + gap > c.x && b.y < c.y + c.h + gap && b.y + b.h + gap > c.y)
+      || dots.some((d) => d.x + R > b.x && d.x - R < b.x + b.w && d.y + R > b.y && d.y - R < b.y + b.h);
+    // The groups: a dashed box around each, its name above (or below, or inside it).
+    const taken = state.snowStack.map((x) => x.name);
+    box._groups = groups.map((mem, i) => {
+      const pad = R + 5 * k;
+      const gx = { i, ids: mem.map((r) => r.id), x0: Math.min(...mem.map((r) => r.x)) - pad, y0: Math.min(...mem.map((r) => r.y)) - pad, x1: Math.max(...mem.map((r) => r.x)) + pad, y1: Math.max(...mem.map((r) => r.y)) + pad };
+      gx.name = areaName(gx.ids, taken);
+      taken.push(gx.name);
+      gg.append(sv("rect", { x: gx.x0.toFixed(2), y: gx.y0.toFixed(2), width: (gx.x1 - gx.x0).toFixed(2), height: (gx.y1 - gx.y0).toFixed(2), rx: (9 * k).toFixed(2), "data-g": i }));
+      placed.push({ x: gx.x0, y: gx.y0, w: gx.x1 - gx.x0, h: gx.y1 - gx.y0 });
+      return gx;
+    });
+    for (const gx of box._groups) {
+      const el = sv("text", { class: "gn", "font-size": fs.toFixed(1), "stroke-width": (3.5 * k).toFixed(2), "text-anchor": "middle" }, `${gx.name} (${gx.ids.length})`);
+      lab.append(el);
+      const w = el.getComputedTextLength() || el.textContent.length * fs * 0.5, cx = (gx.x0 + gx.x1) / 2;
+      const spot = [{ y: gx.y0 - 2 * k - hh }, { y: gx.y1 + 2 * k }, { y: gx.y0 + 3 * k }].map((s) => ({ x: cx - w / 2, y: s.y, w, h: hh }))
+        .find((b, j) => !off(b) && (j === 2 || !clash(b, loose)));
+      if (!spot) { el.remove(); continue; }
+      placed.push(spot);
+      el.setAttribute("x", cx.toFixed(1));
+      el.setAttribute("y", (spot.y + fs * 0.86).toFixed(1));
+    }
+    g.append(...marks.map((r) => sv("circle", { class: r.b + (r.out ? " out" : ""), cx: r.x.toFixed(2), cy: r.y.toFixed(2), r: (r.out ? R * 0.8 : R).toFixed(2), "data-id": r.id })));
+    box._marks = loose;
     const suffix = ` (${SN[state.snowPin] || state.snowPin})`;
-    for (const r of [...marks].reverse()) {
+    for (const r of [...loose].reverse()) {
       let nm = tileName(BY.get(r.id));
       if (nm.endsWith(suffix)) nm = nm.slice(0, -suffix.length);
-      const el = sv("text", { "font-size": fs.toFixed(1), "stroke-width": (3.5 * k).toFixed(2) }, `${nm}${has(r.v) ? " " + inch(r.v) : ""}`);
+      const el = sv("text", { "font-size": fs.toFixed(1), "stroke-width": (3.5 * k).toFixed(2), class: r.out ? "out" : null }, `${nm}${has(r.v) ? " " + inch(r.v) : ""}`);
       lab.append(el);
       const w = el.getComputedTextLength() || el.textContent.length * fs * 0.5;
-      // Right of the dot, then left, then above, then below.
       const spot = [
         { x: r.x + R + 3 * k, y: r.y - hh / 2, anchor: "start" },
         { x: r.x - R - 3 * k - w, y: r.y - hh / 2, anchor: "end" },
         { x: r.x - w / 2, y: r.y - R - 1.5 * k - hh, anchor: "middle" },
         { x: r.x - w / 2, y: r.y + R + 1.5 * k, anchor: "middle" }]
-        .find((sp) => { const a = { x: sp.x, y: sp.y, w, h: hh }; return !(a.x < vb.x + 2 * k || a.x + w > vb.x + vb.width - 2 * k || a.y < vb.y + 2 * k || a.y + hh > vb.y + vb.height - 2 * k || clash(a)); });
+        .find((sp) => { const b = { x: sp.x, y: sp.y, w, h: hh }; return !off(b) && !clash(b, loose); });
       if (!spot) { el.remove(); continue; }
       placed.push({ x: spot.x, y: spot.y, w, h: hh });
       el.setAttribute("x", (spot.anchor === "start" ? spot.x : spot.anchor === "end" ? spot.x + w : spot.x + w / 2).toFixed(1));
       el.setAttribute("y", (spot.y + fs * 0.86).toFixed(1));
       el.setAttribute("text-anchor", spot.anchor);
     }
+    fillAreasNav(box._groups);
+  }
+  // A ranked list of ski areas whose rows light up their dots on the map.
+  function litList(rows, sub) {
+    return h("ol", { class: "sres" }, rows.map((r, i) => {
+      const li = resortItem(r, i, sub(r));
+      const lit = (on) => { const box = document.querySelector("#snow .mapbox"); if (box) markOn(box, on ? r.id : null); };
+      li.addEventListener("pointerenter", () => lit(true));
+      li.addEventListener("pointerleave", () => lit(false));
+      li.addEventListener("focusin", () => lit(true));
+      li.addEventListener("focusout", () => lit(false));
+      return li;
+    }));
+  }
+  function areaPanel(a, m) {
+    const up = state.snowStack.length > 1 ? state.snowStack[state.snowStack.length - 2].name : SN[state.snowPin] || state.snowPin;
+    const rows = a.ids.map((id) => ({ id, v: snowVal(id, m.k) })).filter((x) => has(x.v)).sort(byVal);
+    const avg = rows.length ? rows.reduce((s, x) => s + x.v, 0) / rows.length : null;
+    return h("div", { class: "spanel" },
+      h("div", { class: "sphead" }, h("h3", { text: a.name }), h("button", { class: "lnk", type: "button", onclick: popArea }, up)),
+      h("p", { class: "src", text: `${plural(a.ids.length, "ski area")}${has(avg) ? `: ${inch(avg)} on average ${m.what}` : ""}.` }),
+      h("div", { class: "areasnav", hidden: true }),
+      rows.length ? litList(rows, (r) => statusText(dataFor(r.id)?.status)) : null);
+  }
+  // A click on the map: a mountain area zooms in, a dot opens its resort, a state zooms to it.
+  function mapClick(box, e) {
+    if (e.target.closest?.(".mback") || box._anim) return;
+    const zoomable = (x) => !!x?.s && (box._byS.get(x.s)?.ids.length || 0) > 0;
+    if (state.snowPin) {
+      const pt = ptOf(box, e);
+      const g = pt && groupAt(box, pt);
+      if (g) { pushArea(g); return; }
+      const r = pt && markAt(box, pt);
+      if (r) {
+        // On a touch screen the first tap shows the ski area's numbers and the second opens it.
+        if (box._ptype === "touch" && box._tapped !== r.id) { box._tapped = r.id; markHover(box, r, e); return; }
+        select(r.id, "snow");
+        return;
+      }
+      box._tapped = null;
+      if (curArea()) return;
+      const t = stateAt(box, e);
+      if (t?.s === state.snowPin) return;
+      pinState(zoomable(t) ? t.s : null);
+      return;
+    }
+    const t = stateAt(box, e);
+    if (zoomable(t)) pinState(t.s);
   }
   function fillStateTable(det) {
     const m = modeOf(state.snowMode);
@@ -2331,7 +2526,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName)) return;
     if (e.key === "/") { e.preventDefault(); $("q").focus(); return; }
-    if (e.key === "Escape" && state.view === "snow" && state.snowPin) { pinState(null); return; }
+    if (e.key === "Escape" && state.view === "snow" && state.snowPin) { if (state.snowStack.length) popArea(); else pinState(null); return; }
     const order = favOrder();
     if (/^[1-9]$/.test(e.key) && +e.key <= order.length) { select(order[+e.key - 1]); return; }
     const i = order.indexOf(state.selected);

@@ -246,6 +246,16 @@ footer .upd .btn{background:transparent;border:2px solid rgba(255,255,255,.45)}
 .mapbox .rs .nr{fill:var(--card);stroke:var(--closed);stroke-width:1.5px}
 .mapbox .rs .b0{fill:var(--s0)}.mapbox .rs .b1{fill:var(--s1)}.mapbox .rs .b2{fill:var(--s2)}.mapbox .rs .b3{fill:var(--s3)}.mapbox .rs .b4{fill:var(--s4)}
 .mapbox .rs .on{stroke:var(--ink);stroke-width:2.5px}
+.mapbox .rs .out{opacity:.5}
+/* Mountain areas: ski areas too close together to name, in a dashed box to zoom into */
+.mapbox .grp rect{fill:color-mix(in srgb,var(--card) 45%,transparent);stroke:var(--bar);stroke-width:1.5px;stroke-dasharray:5 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.mapbox .grp rect.on{fill:color-mix(in srgb,var(--card) 72%,transparent);stroke-dasharray:none;stroke-width:2.5px}
+.labels .gn{fill:var(--bar)}.labels .out{fill:var(--muted)}
+.areasnav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 12px}
+.areasnav p{flex-basis:100%;margin:0;font-size:13px;color:var(--muted)}
+.areasnav button{min-height:36px;padding:0 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px}
+.areasnav button:hover{border-color:var(--bar)}
+.areasnav button small{margin-left:6px;color:var(--muted);font-weight:500;font-size:13px}
 .mback{position:absolute;left:10px;top:10px;z-index:1;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .mback[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.mapbox .states path{transition:none}}
