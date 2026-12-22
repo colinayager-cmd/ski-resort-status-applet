@@ -35,13 +35,18 @@ function curl(url, file, opt = {}) {
     const r = spawnSync("curl", args, { encoding: "utf8" });
     if (r.status === 0) return fs.readFileSync(file, opt.binary ? null : "utf8");
     if (i >= 2 || !/50[234]|429|timed out/i.test(r.stderr)) throw new Error(`${r.stderr.trim() || "curl " + r.status} (${url.slice(0, 90)})`);
-    spawnSync("sleep", [String(3 * (i + 1))]);
+    sleep(3 * (i + 1));
   }
 }
+// A pause that works on every system (Windows has no sleep command).
+function sleep(seconds) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000); }
 const nws = (url, file) => curl(url, file, { ua: NWS_UA, headers: ["-H", "Accept: application/geo+json"] });
 const isJpeg = (b) => b && b[0] === 0xff && b[1] === 0xd8;
+// ImageMagick resizes the pictures when it's installed. On Windows its command is "magick":
+// "convert" there is a Windows disk tool, never to be run with these arguments.
+const IMAGEMAGICK = process.platform === "win32" ? "magick" : "convert";
 function toJpeg(src, dest, resize) {
-  const cv = spawnSync("convert", [src, ...resize, "-strip", "-quality", "72", dest]);
+  const cv = spawnSync(IMAGEMAGICK, [src, ...resize, "-strip", "-quality", "72", dest]);
   if (cv.status === 0) return true;
   // No ImageMagick: keep the picture as it came, if it's a JPEG of a sensible size.
   const b = fs.readFileSync(src);
@@ -144,7 +149,7 @@ const regions = [...new Set(DIR.resorts.filter((r) => r.o).map((r) => r.o[1]))];
 let listFails = 0;
 if (PICTURES) Object.assign(lists, old.lists || {});
 if (LISTS) for (const reg of regions) {
-  if (PICTURES) spawnSync("sleep", ["1"]); // the hourly run goes gently: one state a second
+  if (PICTURES) sleep(1); // the hourly run goes gently: one state a second
   try {
     const xs = P.otsState(curl(`https://www.onthesnow.com/${reg}/skireport`, path.join(work, `state-${reg}.html`)));
     if (!xs.length) throw new Error("no resorts found on the page");
