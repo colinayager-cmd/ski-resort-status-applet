@@ -57,7 +57,7 @@ The snow reports come from OnTheSnow and the resorts' own sites, the forecasts f
 - **Snow map**: new snow at every ski area in the last 24 hours, the last 3 days and the season so far, from NOAA's National Snowfall Analysis. Click a state, then a mountain area, to zoom in.
 - **All resorts**: every ski area with its snowfall and owner, to sort, filter and search.
 - **Each resort**: the National Weather Service's 7-day forecast and storm warnings, live; NOAA's snowfall by day; its owner; and links to its webcams, snow report, runs open and trail map.
-- **News**: the latest headlines from five ski news sites. Each story opens on its own site.
+- **News**: the latest headlines from four ski news sites. Each story opens on its own site.
 - **Chamonix**: the valley's four ski areas ranked by the best snow, live from Météo-France's forecast.
 
 It leaves out what can't be republished: OnTheSnow's reports (runs open, the snow the resorts report), webcam pictures, the Chamonix tourist office's pages and the avalanche bulletin (it links to them instead), and any trip plans.

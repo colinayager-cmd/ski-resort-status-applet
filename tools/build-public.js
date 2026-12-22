@@ -136,17 +136,22 @@ else {
 
 /* ---------- ski news: headlines and links only ---------- */
 const ALPS = /chamonix|mont[- ]blanc|argenti[eè]re|grands[- ]montets|br[eé]vent|fl[eé]g[eè]re|vallorcine|les houches|courmayeur|zermatt|verbier|\balps\b|\bfrance\b|\bfrench\b|switzerland|\bswiss\b|\baustria|\bitaly\b|\bitalian\b|\beurope/i;
+// Feeds this build leaves out. First Tracks!! Online refuses requests from GitHub's servers (HTTP 403),
+// where this page is built every hour, so the build doesn't ask it. The desktop app still reads it.
+const SKIP_FEEDS = new Set(["ft"]);
+const FEEDS = P.NEWS_FEEDS.filter((f) => !SKIP_FEEDS.has(f.id));
 let news = null;
 {
-  const errs = [];
-  const lists = P.NEWS_FEEDS.map((f) => {
-    try { return P.rss(curl(f.u, path.join(work, `news-${f.id}.xml`), { ua: "SnowStoke/1.0 (ski news headlines)", time: 30 }), f.n); }
+  const errs = [], read = [];
+  const lists = FEEDS.map((f) => {
+    try { const list = P.rss(curl(f.u, path.join(work, `news-${f.id}.xml`), { ua: "SnowStoke/1.0 (ski news headlines)", time: 30 }), f.n); read.push({ n: f.n, u: f.u }); return list; }
     catch (e) { errs.push(`${f.n}: ${e.message.slice(0, 140)}`); return []; }
   });
   const items = P.mergeNews(lists, { now: now.getTime() }).map((x) => ({ t: x.t, u: x.u, d: x.d, src: x.src, ...(ALPS.test(`${x.t} ${x.s || ""}`) ? { a: 1 } : {}) }));
-  news = items.length ? { at: now.toISOString(), items, feeds: P.NEWS_FEEDS.length - errs.length } : previous?.news || null;
+  // src: the feeds read this time, which the page credits.
+  news = items.length ? { at: now.toISOString(), items, feeds: read.length, src: read } : previous?.news || null;
   for (const e of errs) report.warn.push(`news feed ${e}`);
-  report.ok.push(items.length ? `${items.length} headlines from ${P.NEWS_FEEDS.length - errs.length} of ${P.NEWS_FEEDS.length} news feeds` : "no news loaded" + (news ? ": kept the last headlines" : ""));
+  report.ok.push(items.length ? `${items.length} headlines from ${read.length} of ${FEEDS.length} news feeds` : "no news loaded" + (news ? ": kept the last headlines" : ""));
 }
 
 /* ---------- the page ---------- */

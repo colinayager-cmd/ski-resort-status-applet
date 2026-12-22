@@ -1019,17 +1019,19 @@
   function renderNews() {
     const nw = state.data?.news;
     const items = Array.isArray(nw?.items) ? nw.items : [];
+    // The sites the build read (an older data.json has no list: then the shared one).
+    const src = Array.isArray(nw?.src) && nw.src.length ? nw.src : P.NEWS_FEEDS;
     const f = state.newsFilter;
     const shown = items.filter((x) => (f === "alps" ? x.a : true));
     put($("news"),
       h("div", { class: "lhead" }, h("h2", { text: f === "alps" ? "News from Chamonix and the Alps" : "Ski news" }),
-        h("p", { class: "src", text: items.length ? `Headlines from ${P.NEWS_FEEDS.length} ski news sites, checked ${when(nw.at)}: the last 10 days, newest first.` : state.dataErr ? "The news didn’t load." : "Loading the news…" })),
+        h("p", { class: "src", text: items.length ? `Headlines from ${src.length} ski news site${src.length === 1 ? "" : "s"}, checked ${when(nw.at)}: the last 10 days, newest first.` : state.dataErr ? "The news didn’t load." : "Loading the news…" })),
       shown.length ? h("ol", { class: "news" }, shown.map((x) => h("li", { class: "story" },
         h("a", { class: "title", href: safeUrl(x.u), target: "_blank", rel: "noopener", text: x.t }),
         h("p", { class: "meta" }, h("span", { text: `${x.src} · ${ago(x.d)}` })))))
         : items.length ? h("p", { class: "empty", text: "No stories from Chamonix or the Alps in the last 10 days." }) : null,
       h("p", { class: "src more" }, "Headlines from each site’s public news feed; every story opens on its own site. From ",
-        P.NEWS_FEEDS.map((s, i) => [i ? (i === P.NEWS_FEEDS.length - 1 ? " and " : ", ") : "", link(s.u.replace(/feed\/?$/, ""), s.n)]), "."));
+        src.map((s, i) => [i ? (i === src.length - 1 ? " and " : ", ") : "", link(String(s.u).replace(/feed\/?$/, ""), s.n)]), "."));
   }
 
   /* ---------- Chamonix: where to ride in the valley ---------- */
