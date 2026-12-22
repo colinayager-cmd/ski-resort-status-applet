@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SnowStoke</title>
+<meta name="claude:search" content="SnowStoke, a desktop ski conditions app covering every ski area in the United States, plus Chamonix. Star favorites to put them on a resort board with runs open, new snow, the weather forecast and webcams; search or filter the full list by state, owner and open now; each resort shows who owns it, a 7-day forecast with storm alerts and its mountain stats. A snow map shows where it’s snowing across the US (last 24 hours, 3 days, or the forecast), a News tab collects the day’s ski news, and Chamonix gets a daily ranking of which valley ski area has the best snow. Laid out like a resort snow report board: a blue band of resort tiles above a webcam view, forecast and ownership cards.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f2f6f9,#0b1520);--card:light-dark(#fff,#122131);--ink:light-dark(#0f2233,#e7eef5);
+  --muted:light-dark(#526375,#97a9bb);--line:light-dark(#d8e1e9,#22364a);
+  --band:light-dark(#1b4b75,#0f2a43);--band2:light-dark(#163f63,#0b2236);
+  --accent:light-dark(#d7263d,#ff5263);--bar:light-dark(#1b4b75,#7fb2e0);--fc:light-dark(#9db8d0,#3b5b78);
+  --sun:#f4b400;--cloud:light-dark(#8ea3b8,#9fb3c6);--rain:light-dark(#2f7fd1,#6fb0f0);--flake:light-dark(#4f86b8,#cfe4f7);
+  --open:#2f9e44;--soon:#e08e0b;--closed:#8a99a8;
+  --land:light-dark(#e7eef4,#1d3146);--s0:light-dark(#84b9f3,#1757ac);--s1:light-dark(#519ced,#257de0);--s2:light-dark(#257de0,#519ced);--s3:light-dark(#1b64be,#9dc8f7);--s4:light-dark(#0e3d7e,#cce3fd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%}
+a{color:inherit}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+
+/* Blue band: title row, tabs, then favorite tiles or the list filters */
+header{background:var(--band);color:#fff;padding-bottom:20px}
+.top{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding-top:16px;padding-bottom:12px;app-region:drag;-webkit-app-region:drag}
+.mac .top{padding-left:92px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:38px;height:38px;flex:none}
+.top h1{margin:0;font:700 36px/1.05 "Barlow Condensed",sans-serif;letter-spacing:.2px}
+.top .when{color:#cfe0ef;font-size:15px}
+.top .spacer{flex:1}
+.top button,.top a,.top input,.tabs,#banner button,claude-share{app-region:no-drag;-webkit-app-region:no-drag}
+claude-share{--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-radius:999px;--claude-height:44px;--claude-font-family:Barlow,system-ui,sans-serif}
+.search{position:relative;flex:0 1 320px}
+.search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);opacity:.8;pointer-events:none}
+.search input{width:100%;min-height:44px;border:2px solid transparent;border-radius:999px;padding:0 16px 0 40px;font-size:16px;background:rgba(255,255,255,.14);color:#fff}
+.search input::placeholder{color:#cfe0ef}
+.search input:focus{background:#fff;color:#0f2233;outline:none;border-color:var(--accent)}
+.search:focus-within svg{color:#0f2233}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:disabled{opacity:.6;cursor:default}
+.btn svg{width:18px;height:18px}
+.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#banner{display:none;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px;border-radius:12px;background:var(--band2);color:#e3eef8;font-size:15px}
+#banner.show{display:flex}
+#banner p{margin:0;flex:1 1 320px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tab{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid rgba(255,255,255,.4);background:transparent;color:#fff;font-weight:600}
+.tab span{opacity:.75;font-weight:500}
+.tab[aria-current=page]{background:#fff;border-color:#fff;color:#123a5c}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;text-align:left;padding:9px 13px 9px;border-radius:14px;border:2px solid transparent;background:rgba(255,255,255,.1);color:#fff;min-height:44px}
+.tile:hover{background:rgba(255,255,255,.17)}
+.tile[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--accent)}
+.tile .nm{font:700 20px/1.05 "Barlow Condensed",sans-serif}
+.tile .stats{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:auto}
+.tile .stat{display:flex;flex-direction:column}
+.tile .stat.sn{align-items:flex-end;text-align:right}
+.tile .big{font:700 28px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.tile .big small{font-size:18px;font-weight:600;opacity:.7}
+.tile .lbl{font-size:13px;line-height:1.35;opacity:.8;white-space:nowrap}
+.tile .st{display:flex;align-items:center;gap:7px;font-size:13.5px;line-height:1.35;font-weight:600;margin:3px 0 7px;white-space:nowrap}
+.tile .st .badge{margin-left:auto}
+.tile .sc{margin-left:auto;font-size:12.5px;font-weight:600;letter-spacing:.04em;opacity:.7}
+.tile .wx{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.2);font-size:13.5px;font-weight:600;white-space:nowrap;min-height:32px}
+.tile[aria-pressed=true] .wx{border-top-color:var(--line)}
+.tile .wx svg{width:24px;height:24px;flex:none}
+.tile .wx .sn2{margin-left:auto;font-weight:700}
+.badge{display:inline-block;padding:0 7px;border-radius:6px;background:var(--accent);color:#fff;font-size:13px;font-weight:700;line-height:20px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--closed);flex:none}
+.dot.open{background:var(--open)}.dot.soon,.dot.weekends{background:var(--soon)}
+.empty-board{grid-column:1/-1;margin:0;color:#dbe8f4}
+
+.filters{display:flex;align-items:end;gap:12px 16px;flex-wrap:wrap}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#cfe0ef;font-weight:600}
+.filters select{min-height:44px;border-radius:12px;border:0;padding:0 12px;font-size:16px;background:#fff;color:#0f2233;max-width:100%}
+.filters .chk{flex-direction:row;align-items:center;gap:10px;min-height:44px;color:#fff;font-size:16px}
+.filters .chk input{width:22px;height:22px;accent-color:var(--accent)}
+.filters .note{color:#cfe0ef;font-size:14px;margin-left:auto;align-self:center}
+
+/* Band controls: the snow map's period, the news filter, the Chamonix trip strip */
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:14px;background:var(--band2);width:fit-content;max-width:100%}
+.seg button{min-height:40px;padding:0 14px;border-radius:10px;border:0;background:transparent;color:#dbe8f4;font-weight:600;font-size:15px}
+.seg button:hover{background:rgba(255,255,255,.1)}
+.seg button[aria-pressed=true]{background:#fff;color:#123a5c}
+.trip{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;width:100%;margin:0 0 14px;padding:9px 16px;border:0;border-radius:12px;background:var(--band2);color:#fff;font-size:15px;text-align:left;min-height:44px}
+.trip:hover{background:color-mix(in srgb,var(--band2) 82%,#fff)}
+.trip b{font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.trip .td{color:#cfe0ef}
+.trip .tb{font-weight:600}
+.trip .go{margin-left:auto;font-weight:700;font-size:18px}
+
+/* Resort detail */
+main.wrap{padding-top:24px;padding-bottom:30px}
+.back{margin:0 0 12px}
+.lnk{border:0;background:none;padding:0;color:var(--bar);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px;text-align:left}
+.detail{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:26px;align-items:start}
+.hero{position:relative;margin:0;border-radius:16px;overflow:hidden;background:var(--band);aspect-ratio:16/9}
+.hero img{display:block;width:100%;height:100%;object-fit:cover}
+.hero figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:40px 18px 14px;background:linear-gradient(transparent,rgba(5,15,25,.78));color:#fff}
+.hero figcaption b{font:700 26px/1.05 "Barlow Condensed",sans-serif}
+.hero figcaption span{font-size:14px;opacity:.88;flex:1}
+.hero .empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;color:#e5eff8}
+.hero .empty svg{width:min(60%,340px);height:auto;opacity:.9}
+.hero .empty p{margin:0;max-width:44ch}
+.skel{background:linear-gradient(100deg,rgba(255,255,255,.06) 30%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.06) 70%) var(--band);background-size:300% 100%;animation:sh 1.4s ease-in-out infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.camrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.camrow .btn{background:var(--band)}
+.camrow .btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.camrow .note{font-size:14px;color:var(--muted)}
+.thumbs{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px}
+.thumb{flex:none;width:150px;scroll-snap-align:start;padding:0;border:2px solid transparent;border-radius:11px;background:var(--card);overflow:hidden;text-align:left}
+.thumb[aria-pressed=true]{border-color:var(--accent)}
+.thumb .im{display:block;aspect-ratio:16/9;background:var(--band);position:relative}
+.thumb .im img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .im i{position:absolute;inset:0;display:grid;place-items:center;color:#cfe0ef;font-style:normal;font-size:13px;font-weight:600}
+.thumb .tn{display:block;padding:6px 9px 7px;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.panel h2{margin:0;font:700 36px/1.05 "Barlow Condensed",sans-serif}
+.hrow{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.star{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px}
+.star svg,.tstar svg{width:20px;height:20px}
+.star[aria-pressed=true]{border-color:var(--sun)}
+.panel .sub{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;color:var(--muted);font-size:15px;margin:6px 0 16px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 10px;border-radius:999px;background:var(--bg);color:var(--ink);font-weight:600;font-size:14px}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.fig .k{font-size:14px;color:var(--muted)}
+.fig .v{font:700 56px/1 "Barlow Condensed",sans-serif;margin-top:2px}
+.fig .v small{font-size:28px;color:var(--muted);font-weight:600}
+.fig .v.hot{color:var(--accent)}
+.meter{height:8px;border-radius:9px;background:var(--line);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bar);border-radius:9px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0 0 18px;font-size:15px}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+h3{margin:0 0 8px;font:600 21px/1.2 "Barlow Condensed",sans-serif}
+.chart{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;align-items:end;height:104px;margin-bottom:6px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px}
+.col .val{color:var(--muted);margin-bottom:2px;min-height:16px}
+.col .b{width:100%;max-width:26px;border-radius:5px 5px 2px 2px;background:var(--bar);min-height:2px}
+.col.fc .b{background:var(--fc)}
+.col .d{margin-top:4px;color:var(--muted)}
+.col.today .d{color:var(--ink);font-weight:700}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:18px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--bar);vertical-align:-1px}
+.legend span+span::before{background:var(--fc)}
+.notes{margin:0 0 16px;font-size:15px;white-space:pre-line}
+.src{font-size:13px;color:var(--muted);margin:0}
+.src a{color:var(--muted)}
+.warn{color:var(--accent)}
+
+/* Forecast */
+.fcst{margin-top:26px}
+.fhead{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+.fhead h3{margin:0;font-size:26px}
+.fhead .src{flex:1 1 300px}
+.alert{border:2px solid var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:color-mix(in srgb,var(--accent) 9%,var(--card))}
+.alert b{color:var(--accent);font-size:17px}
+.alert p{margin:2px 0 0;font-size:15px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(104px,1fr));gap:8px;min-width:760px}
+.day{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:10px 8px 12px;border-radius:12px;background:var(--bg)}
+.day.today{outline:2px solid var(--bar);outline-offset:-2px}
+.day .dn{font-weight:700;font-size:15px}
+.day .dd{font-size:13px;color:var(--muted)}
+.day svg{width:46px;height:46px;margin:4px 0}
+.day .tt{font:700 24px/1 "Barlow Condensed",sans-serif}
+.day .tt small{font-size:18px;color:var(--muted);font-weight:600}
+.day .tx{font-size:13.5px;line-height:1.3;min-height:2.6em}
+.day .sn{font:700 20px/1.1 "Barlow Condensed",sans-serif;color:var(--accent);min-height:22px}
+.day .mt{font-size:13px;color:var(--muted)}
+
+/* Trail map */
+.tmap{margin-top:26px}
+.mapfig{display:block;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--bg);cursor:zoom-in;min-height:120px}
+.mapfig:disabled{cursor:default}
+.mapfig img{display:block;width:100%;height:auto;max-height:680px;object-fit:contain;margin:0 auto}
+.mapfig .ph{display:grid;place-content:center;justify-items:center;gap:10px;min-height:240px;padding:20px;color:var(--muted);font-size:15px;text-align:center}
+.mapfig .ph svg{width:180px;height:auto;opacity:.7}
+.mapfig.osm{background:#f4f7fa;cursor:zoom-in}
+.mapfig.osm svg{display:block;width:100%;height:auto;max-height:680px}
+.legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.legend li{display:flex;align-items:center;gap:7px}
+.legend svg{width:22px;height:22px;flex:none;padding:3px;border-radius:5px;background:#f4f7fa}
+.legend .note{color:var(--muted)}
+.names{margin-top:6px;font-size:15px}
+.names summary{cursor:pointer;font-weight:600;color:var(--bar);padding:10px 0}
+.names p{margin:4px 0 8px}
+.mapfig.skel{background:linear-gradient(100deg,var(--bg) 30%,var(--line) 50%,var(--bg) 70%);background-size:300% 100%;animation:sh 1.4s ease-in-out infinite}
+dialog.viewer{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b1520;color:#fff}
+dialog.viewer::backdrop{background:rgba(5,15,25,.7)}
+.vbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:#0f2a43}
+.vbar h2{margin:0 auto 0 0;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.vbar .btn.alt{background:transparent;border:2px solid rgba(255,255,255,.4);color:#fff}
+.mapscroll{position:absolute;top:64px;left:0;right:0;bottom:0;overflow:auto;display:grid;place-items:center;touch-action:none}
+.mapscroll img{max-width:100%;max-height:100%;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+.mapscroll.zoom{display:block;cursor:grab}
+.mapscroll.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+.mapsvg{position:absolute;inset:0;background:#f4f7fa}
+.mapsvg svg{display:block;width:100%;height:100%;cursor:zoom-in}
+.mapscroll.zoom .mapsvg{position:static;width:max(250%,1600px)}
+.mapscroll.zoom .mapsvg svg{height:auto;cursor:zoom-out}
+dialog.log{max-width:min(640px,94vw);width:100%;border:0;border-radius:16px;padding:22px 24px;background:var(--card);color:var(--ink)}
+dialog.log::backdrop{background:rgba(5,15,25,.55)}
+dialog.log h2{margin:0 0 6px;font:700 30px/1.1 "Barlow Condensed",sans-serif}
+dialog.log ol{list-style:none;margin:12px 0 16px;padding:0;max-height:60vh;overflow:auto}
+dialog.log ol>li{margin:0 0 12px}
+dialog.log ul{margin:4px 0 0;padding-left:20px;font-size:15px}
+footer .upd{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-bottom:12px;color:#fff}
+footer .upd p{margin:0;flex:1 1 420px}
+footer .upd .btn{background:transparent;border:2px solid rgba(255,255,255,.45)}
+
+/* Snow map */
+.sum{font-size:17px;margin:0 0 14px;max-width:85ch}
+.snowgrid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:26px;align-items:start}
+.usmap{margin:0}
+.mapbox{position:relative;touch-action:manipulation}
+.mapbox svg{display:block;width:100%;height:auto}
+/* States shaded by their ski areas' average snowfall (one-hue scale, darker = more; lighter = more in dark mode) */
+.mapbox .states path{fill:var(--land);stroke:var(--card);stroke-width:1px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mapbox .states .nsa{fill:light-dark(#fff,#0b1520);stroke:var(--line)}
+.mapbox .states .nr{fill:url(#snowHatch)}
+.hatch rect{fill:var(--land)}.hatch line{stroke:color-mix(in srgb,var(--closed) 70%,var(--land));stroke-width:1.2px}
+.mapbox .states .b0{fill:var(--s0)}.mapbox .states .b1{fill:var(--s1)}.mapbox .states .b2{fill:var(--s2)}.mapbox .states .b3{fill:var(--s3)}.mapbox .states .b4{fill:var(--s4)}
+.mapbox .hl path{fill:none;stroke:var(--ink);stroke-width:2px;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.mapbox .hl .pin{stroke-width:3px}
+.labels text{fill:var(--ink);font-family:"Barlow Condensed",sans-serif;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-linejoin:round;pointer-events:none}
+.mapbox .states path{transition:opacity .3s}
+.mapbox.zoomed .states path{opacity:.3}
+.mapbox.zoomed .states path.on{opacity:1;fill:var(--card)}
+.mapbox .rs circle{fill:var(--land);stroke:var(--card);stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+.mapbox .rs .z{stroke:color-mix(in srgb,var(--ink) 45%,var(--card));stroke-width:1.25px}
+.mapbox .rs .nr{fill:var(--card);stroke:var(--closed);stroke-width:1.5px}
+.mapbox .rs .b0{fill:var(--s0)}.mapbox .rs .b1{fill:var(--s1)}.mapbox .rs .b2{fill:var(--s2)}.mapbox .rs .b3{fill:var(--s3)}.mapbox .rs .b4{fill:var(--s4)}
+.mapbox .rs .on{stroke:var(--ink);stroke-width:2.5px}
+.mback{position:absolute;left:10px;top:10px;z-index:1;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.mback[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.mapbox .states path{transition:none}}
+.tip{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:1px;width:max-content;max-width:260px;padding:8px 12px 9px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px rgba(5,15,25,.2);font-size:14px;line-height:1.35;pointer-events:none}
+.tip b{font-size:15px}
+.tip .tv{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin-top:2px}
+.tip .tv small{font:500 14px Barlow,system-ui,sans-serif;color:var(--muted)}
+.tip .tp,.tip .tm{color:var(--muted);font-size:13px}
+.stip{max-width:290px}
+.tip .tl{list-style:none;margin:6px 0 3px;padding:6px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 16px}
+.tip .tl li{display:contents}
+.tip .tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tip .tvv{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+/* The color scale under the map */
+.scale{margin:14px 0 6px}
+.scale .sct{margin:0 0 6px;font-weight:600;font-size:15px}
+.scrow{display:flex;flex-wrap:wrap;gap:10px 30px;align-items:flex-start}
+.steps{list-style:none;margin:0;padding:0;display:flex;gap:2px;flex:0 1 380px;min-width:0}
+.steps li{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.2;color:var(--muted);text-align:center}
+.steps.other{flex:none;flex-direction:column;gap:6px}
+.steps.other li{flex:none;flex-direction:row;align-items:center;gap:8px;text-align:left}
+.sw{display:block;height:14px;border-radius:3px;background:var(--land)}
+.steps.other .sw{width:28px;flex:none}
+.sw.b0{background:var(--s0)}.sw.b1{background:var(--s1)}.sw.b2{background:var(--s2)}.sw.b3{background:var(--s3)}.sw.b4{background:var(--s4)}
+.sw.nr{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--closed) 70%,var(--land)) 0 1.2px,var(--land) 1.2px 5px)}
+.sw.nsa{background:light-dark(#fff,#0b1520);box-shadow:inset 0 0 0 1px var(--line)}
+.sw.nr.dot{width:14px;border-radius:50%;margin:0 auto;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--closed)}
+.toplist h3{font-size:24px}
+.toplist ol{list-style:none;margin:0;padding:0}
+.toplist li button{display:grid;grid-template-columns:1.7em minmax(0,1fr) auto;gap:8px;align-items:baseline;width:100%;min-height:44px;padding:6px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.toplist li:last-child button{border-bottom:0}
+.toplist li button:hover .nm{text-decoration:underline}
+.toplist .rk{color:var(--muted);font-weight:600}
+.toplist .nm{font-weight:600}
+.toplist .nm small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.toplist .v{font:700 22px/1 "Barlow Condensed",sans-serif}
+.toplist .h3b{margin-top:20px}
+.sphead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sphead h3{margin-bottom:2px}
+.spanel .src{margin:0 0 6px}
+.sres{max-height:min(70vh,44rem);overflow:auto;overscroll-behavior:contain}
+.chamcard{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.chamcard p{margin:0 0 8px;font-size:15px}
+.chamcard .btn{background:var(--band)}
+.snowall{margin-top:22px}
+.snowall summary{cursor:pointer;font-weight:600;color:var(--bar);padding:10px 0;min-height:44px}
+
+/* Chamonix valley ranking */
+.valley{margin-top:26px}
+.seg2{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border-radius:12px;background:var(--bg)}
+.seg2 button{min-height:38px;padding:0 12px;border-radius:9px;border:0;background:transparent;color:var(--ink);font-weight:600;font-size:15px}
+.seg2 button[aria-pressed=true]{background:var(--bar);color:var(--card)}
+.pick{border:2px solid var(--bar);border-radius:14px;padding:12px 16px;margin:0 0 14px;background:color-mix(in srgb,var(--bar) 7%,var(--card))}
+.pick p{margin:0 0 4px}
+.pick p:last-child{margin-bottom:0}
+.pick .pk{font-size:14px;color:var(--muted);font-weight:600}
+.pick .pa{font:700 30px/1.05 "Barlow Condensed",sans-serif}
+.areas{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.area{border:1px solid var(--line);border-radius:14px;padding:12px 16px 14px}
+.area.first{border:2px solid var(--bar)}
+.ahead{display:flex;align-items:center;gap:12px}
+.ahead .rk{font:700 34px/1 "Barlow Condensed",sans-serif;color:var(--muted);flex:none;width:.9em}
+.ahead .an{flex:1}
+.ahead h4{margin:0 0 2px;font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.asc{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;width:130px}
+.asc .lbl{padding:1px 10px;border-radius:999px;background:var(--bg);font-weight:700;font-size:14px;white-space:nowrap}
+.asc .lbl.l1{background:var(--bar);color:var(--card)}
+.asc .meter{width:100%;margin:0}
+.anums{grid-template-columns:repeat(5,minmax(0,1fr));gap:1px 14px;margin:12px 0 6px;font-size:15px}
+.anums dt{grid-row:1;font-size:13px}
+.anums dd{grid-row:2;text-align:left;font-weight:700}
+.why{margin:6px 0 0;padding-left:18px;font-size:15px}
+.why li{margin:0 0 2px}
+.lifts{margin-top:6px}
+.vlive{margin:14px 0 10px;padding:12px 16px;border-radius:12px;background:var(--bg);font-size:15px}
+.vlive p{margin:0 0 6px}
+.vlive p:last-child{margin:0}
+.valley>.src{margin-top:10px}
+
+/* News */
+.news{list-style:none;margin:0;padding:0;max-width:880px}
+.story{padding:14px 0 15px;border-bottom:1px solid var(--line)}
+.story:first-child{padding-top:4px}
+.story .title{font:700 23px/1.2 "Barlow Condensed",sans-serif;color:var(--ink);text-decoration:none}
+.story .title:hover{text-decoration:underline;text-underline-offset:3px}
+.story .meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:5px 0 3px;color:var(--muted);font-size:14px}
+.story .meta .pill{font-size:13px;padding:1px 10px}
+.story .sum{margin:0;font-size:15px;max-width:75ch}
+#news .empty{color:var(--muted)}
+#news .more{margin-top:18px;max-width:880px}
+
+/* Owner and mountain cards */
+.cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;margin-top:26px}
+.own{font:700 32px/1.08 "Barlow Condensed",sans-serif;margin:2px 0 8px}
+.own.none{color:var(--muted)}
+.lines{margin:0 0 12px;padding:0;list-style:none;font-size:15px}
+.lines li{margin:0 0 5px}
+.links{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:15px;font-weight:600;margin-top:6px}
+.links a{color:var(--bar)}
+/* Chamonix: section links, the avalanche report and after skiing */
+.jump{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;margin:0 0 10px;font-size:14px}
+.jump span{font-weight:700}
+.aval,.after{margin-top:26px}
+.avtop{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;margin-bottom:4px}
+.avlv{flex:1 1 300px}
+.avk{margin:0 0 10px;font-weight:600;color:var(--muted);font-size:15px}
+.levels{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.levels li{display:flex;align-items:center;gap:12px}
+.levels b{display:block;font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.levels small{display:block;color:var(--muted);font-size:14px}
+.lv{flex:none;display:inline-grid;place-items:center;width:46px;height:46px;border-radius:10px;font:700 28px/1 "Barlow Condensed",sans-serif;color:#111;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.lv1{background:#ccff66}.lv2{background:#ffff00}.lv3{background:#ff9900}.lv4{background:#ff0000}
+.lv5{background:repeating-conic-gradient(#000 0 25%,#e00000 0 50%) 0 0/14px 14px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
+.avm{margin:12px 0 0;font-size:15px;max-width:60ch}
+.avrose{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px;width:170px;text-align:center}
+.rose{width:124px;height:124px;display:block}
+.rose path{fill:color-mix(in srgb,var(--ink) 9%,var(--card));stroke:var(--card);stroke-width:1.5px}
+.rose path.on{fill:var(--ink)}
+.rose text{fill:var(--muted);font:600 12px Barlow,system-ui,sans-serif}
+.avrose figcaption{font-size:14px;color:var(--muted);line-height:1.35}
+.avrose figcaption b{display:block;color:var(--ink)}
+.aval h4,.after h4{margin:18px 0 8px;font-size:17px}
+.probs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
+.probs li{padding:10px 13px;border-radius:12px;background:var(--bg);font-size:14px;line-height:1.4}
+.probs b{display:block;font-size:16px;margin-bottom:2px}
+.avsaid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:14px 0 6px;font-size:15px}
+.avsaid dd{text-align:left;font-weight:400;font-style:italic}
+.avmore{margin-top:8px}
+.avmore summary{cursor:pointer;font-weight:600;color:var(--bar);padding:8px 0;min-height:44px;display:flex;align-items:center}
+.figs{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:6px}
+.figs figure{margin:0;flex:1 1 240px;max-width:360px}
+.figs img{display:block;width:100%;height:auto;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.figs figcaption{font-size:13px;color:var(--muted);margin-top:4px}
+.avfr{font-size:14px;line-height:1.5;max-width:75ch}
+.avfr p{margin:0 0 6px}
+.avfr .hd{font-weight:700;margin-top:10px}
+.avscale{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.avscale li{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.35;padding:4px 10px 4px 4px;border-radius:12px}
+.avscale li.cur{background:var(--bg)}
+.avscale .lv{width:34px;height:34px;font-size:21px}
+.aval>.src{margin-top:8px}
+.after select{min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink);max-width:100%}
+.evs{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:8.4em minmax(0,1fr);gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ev:last-child{border-bottom:0}
+.ev .et{font:700 18px/1.3 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.ev .et:empty{display:none}
+.ev:has(.et:empty) .eb{grid-column:2}
+.ev .en{font-weight:700;color:var(--ink);text-decoration-color:var(--line);text-underline-offset:3px}
+.ev .en:hover{text-decoration-color:currentColor}
+.ev .em,.ev .ea{display:block;font-size:14px;color:var(--muted)}
+.ev .ea{color:var(--ink)}
+.after>.src{margin-top:10px}
+.chamcard .links{margin:8px 0 0}
+@media (max-width:520px){.ev{grid-template-columns:minmax(0,1fr)}.ev .et{font-size:17px}.ev:has(.et:empty) .eb{grid-column:auto}.avrose{width:100%}}
+
+/* All resorts table */
+.lhead{display:flex;align-items:baseline;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}
+.lhead h2{margin:0;font:700 34px/1.05 "Barlow Condensed",sans-serif}
+.lhead .src{flex:1 1 300px}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--card)}
+.tablewrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+th,td{padding:7px 10px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:13.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+th button{border:0;background:none;padding:6px 0;color:inherit;font-weight:600;min-height:36px;white-space:nowrap}
+th[aria-sort] button{color:var(--ink)}
+th[aria-sort=ascending] button::after{content:" ↑"}th[aria-sort=descending] button::after{content:" ↓"}
+td.num,th.num{text-align:right}
+td .nm2{font-weight:700;font-size:16px}
+td .tw{display:block;font-size:13px;color:var(--muted)}
+.st3{display:none}
+tr.sel td{background:color-mix(in srgb,var(--bar) 10%,var(--card))}
+.tstar{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:none;padding:0}
+.stat2{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.hot2{color:var(--accent);font-weight:700}
+.more{margin:14px 0 0}
+
+footer{background:var(--band);color:#cfe0ef;font-size:14px;padding:18px 0 22px}
+footer p{margin:0 0 6px;max-width:110ch}
+footer a{color:#fff}
+
+@media (max-width:980px){.detail,.cards,.snowgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.anums{grid-template-columns:auto 1fr;gap:4px 16px}.anums dt,.anums dd{grid-row:auto}.anums dd{text-align:right}.ahead{flex-wrap:wrap}.asc{width:100%;flex-direction:row;align-items:center}.asc .meter{flex:1}.ahead .an{flex:1 1 60%}}
+@media (max-width:760px){.tiles{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.tile{flex:none;width:182px;scroll-snap-align:start}.search{flex:1 1 100%;order:5}.filters .note{margin-left:0}}
+@media (max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:13px}.stack td:empty{display:none}.stack td.num{text-align:start}}
+@media (max-width:760px){
+  #allTable thead{display:none}
+  #allTable,#allTable tbody{display:block}
+  #allTable tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;position:relative;padding:10px 12px 12px 54px;border-bottom:1px solid var(--line)}
+  #allTable tr:last-child{border-bottom:0}
+  #allTable td{display:block;border:0;padding:0;font-size:14px;text-align:start}
+  #allTable td:empty,#allTable td:nth-child(3){display:none}
+  #allTable td::before{content:attr(data-l);float:none;width:auto;margin:0 5px 0 0;color:var(--muted);font-size:13px;font-weight:400}
+  #allTable td:nth-child(-n+3)::before,#allTable td:nth-child(5)::before{content:none}
+  #allTable td:first-child{position:absolute;left:4px;top:4px}
+  #allTable td:nth-child(2){flex:1 0 100%;order:-1}
+  #allTable td:nth-child(4){order:7}
+  #allTable .nm2{font-size:17px}
+  #allTable .st3{display:inline}
+}
+@media (max-width:600px){.vbar h2{font-size:20px;flex-basis:100%}.mapscroll{top:112px}}
+@media (max-width:520px){.top h1{font-size:32px}.fig .v{font-size:46px}.panel{padding:16px}.wrap{padding:0 16px}}
+@media (prefers-reduced-motion:reduce){.skel,.spin svg{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#fff" fill-opacity=".14"/><path d="M4 32 L15 17 L21 25 L27 13 L36 32 Z" fill="#cfe4f7"/><path d="M27 13 L31 21 L28 20 L26 23 L23 20 Z" fill="#fff"/><path d="M15 17 L18 21 L15.5 20.5 L13.5 22.5 Z" fill="#fff"/><circle cx="31" cy="9" r="3" fill="#ff5263"/></svg>
+        <h1>SnowStoke</h1>
+      </div>
+      <span class="when" id="when">Loading the report…</span>
+      <span class="spacer"></span>
+      <label class="search" for="q">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input id="q" type="search" placeholder="Search resorts, towns, owners" aria-label="Search resorts" autocomplete="off" spellcheck="false">
+      </label>
+      <button class="btn" id="refresh" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>
+        <span>Refresh</span>
+      </button>
+      <claude-share></claude-share>
+    </div>
+    <div id="banner" role="status"><p id="bannerText"></p><span id="bannerAct"></span></div>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" id="tabBoard" type="button">Favorites <span id="favCount"></span></button>
+      <button class="tab" id="tabAll" type="button">All resorts <span id="allCount"></span></button>
+      <button class="tab" id="tabSnow" type="button">Snow map</button>
+      <button class="tab" id="tabNews" type="button">News <span id="newsCount"></span></button>
+    </nav>
+    <button class="trip" id="trip" type="button" hidden></button>
+    <div class="tiles" id="tiles" role="group" aria-label="Favorite resorts"></div>
+    <div class="filters" id="filters" hidden>
+      <label for="fState">State<select id="fState"><option value="">All states</option></select></label>
+      <label for="fOwner">Owner<select id="fOwner"><option value="">All owners</option></select></label>
+      <label class="chk" for="fOpen"><input id="fOpen" type="checkbox">Open now</label>
+      <span class="note" id="listNote"></span>
+    </div>
+    <div class="seg" id="snowModes" role="group" aria-label="Snowfall period" hidden>
+      <button type="button" data-k="24h">Last 24 hours</button>
+      <button type="button" data-k="72h">Last 3 days</button>
+      <button type="button" data-k="next3">Next 3 days</button>
+      <button type="button" data-k="next7">Next 7 days</button>
+    </div>
+    <div class="seg" id="newsModes" role="group" aria-label="Which news" hidden>
+      <button type="button" data-k="all">All ski news</button>
+      <button type="button" data-k="mine">Your mountains</button>
+      <button type="button" data-k="alps">Chamonix &amp; the Alps</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="detail"></section>
+  <section id="all" hidden></section>
+  <section id="snow" hidden></section>
+  <section id="news" hidden></section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="upd"><p id="updLine"></p><button class="btn" id="updBtn" type="button" hidden>What’s new</button></div>
+    <p>Runs, lifts, new snow and base depth come from OnTheSnow’s resort-reported snow reports, and from a resort’s own site where SnowStoke reads it (Massanutten, Beech, Sugar, Bryce, Elk and Bear Creek) and it was updated in the last three days. The list covers every US ski area on OnTheSnow plus the smaller areas Wikipedia lists; those have no live report.</p>
+    <p>US forecasts and storm alerts come from the National Weather Service, for the forecast grid square at each resort; Chamonix’s forecast comes from Open-Meteo. Owners come from the groups’ own resort lists (Vail Resorts, Boyne, POWDR, Mountain Capital Partners, Pacific Group Resorts), Wikipedia and news reports, as of December 2026. Each owner links its source, and areas without a confirmed owner say so.</p>
+    <p>Webcam pictures are the cameras’ latest snapshots (ResortCams and OnTheSnow). For live-video cameras, the app grabs a frame if your computer has ffmpeg, and Watch live opens the stream in your browser. In the app, favorites refresh every 10 minutes and forecasts every 30. The full list refreshes every 30 minutes while it’s open.</p>
+    <p>The snow map shades each state by the average snowfall its ski areas reported to OnTheSnow, or by OnTheSnow’s snowfall forecast for them, on US state outlines from the Census Bureau (the us-atlas package). News headlines come from the public feeds of Unofficial Networks, SnowBrains, First Tracks!! Online, SAM Magazine and Storm Skiing Journal, refreshed every 30 minutes in the app. The Chamonix valley ranking is SnowStoke’s own reading of Météo-France’s forecast (through Open-Meteo); in the desktop app it adds the Chamonix tourist office’s avalanche risk, weather stations and lift list, read live on your computer.</p>
+  </div>
+</footer>
+
+<dialog class="viewer" id="mapdlg" aria-labelledby="maptitle">
+  <div class="vbar">
+    <h2 id="maptitle">Trail map</h2>
+    <button class="btn alt" id="mapzoom" type="button" aria-pressed="false">Full size</button>
+    <a class="btn alt" id="mapopen" href="#" target="_blank" rel="noopener">Open in browser</a>
+    <button class="btn" id="mapclose" type="button">Close</button>
+  </div>
+  <div class="mapscroll" id="mapscroll"><img id="mapimg" alt=""><div class="mapsvg" id="mapsvg" hidden></div></div>
+</dialog>
+
+<dialog class="log" id="upddlg" aria-labelledby="updtitle">
+  <h2 id="updtitle">What’s new in SnowStoke</h2>
+  <p class="src">Claude’s daily updates, newest first.</p>
+  <ol id="updList"></ol>
+  <button class="btn" id="updclose" type="button">Close</button>
+</dialog>
+
+<script src="parsers.js"></script>
+<script src="resorts.js"></script>
+<script src="directory.js"></script>
+<script src="updates.js"></script>
+<script src="usmap.js"></script>
+<script src="trip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

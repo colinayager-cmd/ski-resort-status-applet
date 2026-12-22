@@ -1,0 +1,11 @@
+# Made by tools/build-preview.js on each computer: the saved conditions, webcam pictures and trail maps.
+# The pictures and reports belong to the resorts and OnTheSnow, so they stay out of this public repository.
+preview/
+
+# Logs, secrets, installed packages and system files
+*.log
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
