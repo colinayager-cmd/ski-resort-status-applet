@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-23",
+   "items": [
+    "Added the owners of Mission Ridge and Blacktail Mountain (Larry Scrivanich) and Sierra-at-Tahoe (Alex Gillett and Jeff Joyce)"
+   ]
+  },
+  {
    "date": "2026-12-22",
    "items": [
     "Chamonix now has an avalanche report: the day’s danger by altitude, the slopes most at risk and what to watch for, read live in the desktop app (and in your 7 AM message during the trip)",
@@ -38,7 +44,7 @@
    ]
   }
  ],
- "checked": "2026-12-22T11:16:46.289Z"
+ "checked": "2026-12-23T11:21:49.559Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
