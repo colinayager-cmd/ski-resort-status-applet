@@ -17,7 +17,7 @@ SnowStoke's code also lives in the user's public GitHub repository, colinayager-
 
 1. `get_artifact` with the slug: note `version` (your base_version) and `read` (pass it as `shared_live` when it isn't `owner`).
 2. `list_files` with the slug.
-3. `read_file` with the slug and `paths` (not `path`) set to every file listed **except** `preview/...`: index.html, app.js, parsers.js, resorts.js, directory.js, updates.js and everything under tools/. The files come back saved by the client, under a folder named after the slug that keeps their relative paths. Copy them all into a new working folder in your scratchpad directory, called WORK below (for example `<scratchpad>/snowstoke`), keeping the same relative paths (tools/dir.js goes to WORK/tools/dir.js). Check each file's sha256 against list_files.
+3. `read_file` with the slug and `paths` (not `path`) set to every file listed **except** `preview/...`: index.html, app.js, parsers.js, resorts.js, directory.js, updates.js, usmap.js, topo.js, trip.js and everything under tools/. The files come back saved by the client, under a folder named after the slug that keeps their relative paths. Copy them all into a new working folder in your scratchpad directory, called WORK below (for example `<scratchpad>/snowstoke`), keeping the same relative paths (tools/dir.js goes to WORK/tools/dir.js). Check each file's sha256 against list_files.
 4. `cd WORK && for f in *.js tools/*.js; do node --check "$f" || echo "BROKEN $f"; done`
 
 ## 2. Rebuild the preview and read the health report
@@ -59,7 +59,7 @@ SnowStoke's code also lives in the user's public GitHub repository, colinayager-
 
 `publish_files` with `slug`, `base_version` from step 1, `shared_live` if step 1 said so, `label: "Daily update YYYY-MM-DD"`, and:
 
-- When build-preview rewrote `preview/` (its report says "preview/ rewritten"): `mode: "replace"` and `files` listing every file under WORK (index.html, app.js, parsers.js, resorts.js, directory.js, updates.js, tools/…, preview/…), each with `as` set to its relative path and `path` set to its absolute path. Replace mode drops preview pictures that are no longer used.
+- When build-preview rewrote `preview/` (its report says "preview/ rewritten"): `mode: "replace"` and `files` listing every file under WORK (index.html, app.js, parsers.js, resorts.js, directory.js, updates.js, usmap.js, topo.js, trip.js, tools/…, preview/…; replace mode deletes any file left out), each with `as` set to its relative path and `path` set to its absolute path. Replace mode drops preview pictures that are no longer used.
 - When it kept the old preview (FAIL "kept the old preview"): leave `mode` out (patch) and list only the files outside `preview/`, so the old preview stays.
 
 If the call reports a conflict (the user changed the app meanwhile), start again from step 1 with the new version. Don't overwrite their change.
@@ -97,6 +97,8 @@ It may show only what can be republished. Never add any of these to `site/`, `to
 - webcam pictures, or the resorts' own reports;
 - the Chamonix tourist office's content, Skiplan's lift status or the avalanche bulletin (links only);
 - the trip's dates, countdown or picks (the page doesn't load trip.js).
+
+`topo.js` draws USGS's topographic map under the zoomed Snow map, in the desktop app (which reads the tiles itself) and on the public page (the visitor's browser loads them). The saved preview can't load pictures from other sites, so it shows a note instead. Nothing in an update fetches tiles.
 
 `site/` and the two tools exist only in the repository. When a change to the artifact's files touches what the page uses (the weather, news or valley functions in parsers.js, the fields in directory.js, usmap.js, or the styles in index.html), check that the page still builds and looks right: `node tools/build-public.js --no-snow`, then `node tools/serve.js --public`.
 

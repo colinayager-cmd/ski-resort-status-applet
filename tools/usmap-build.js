@@ -119,16 +119,24 @@ const text = `/* SnowStoke outline map of the US (lower 48 and an Alaska inset),
     const r = Math.PI / 180, s1 = Math.sin(p1 * r), s2 = Math.sin(p2 * r);
     const n = (s1 + s2) / 2, C = Math.cos(p1 * r) ** 2 + 2 * n * s1;
     const rho0 = Math.sqrt(C - 2 * n * Math.sin(lat0 * r)) / n;
-    return (lon, lat) => { const rho = Math.sqrt(C - 2 * n * Math.sin(lat * r)) / n; const th = n * (lon - lon0) * r; return [rho * Math.sin(th), rho0 - rho * Math.cos(th)]; };
+    const f = (lon, lat) => { const rho = Math.sqrt(C - 2 * n * Math.sin(lat * r)) / n; const th = n * (lon - lon0) * r; return [rho * Math.sin(th), rho0 - rho * Math.cos(th)]; };
+    // The inverse: the longitude and latitude of a projected point.
+    f.inv = (x, y) => { const rho = Math.hypot(x, rho0 - y), th = Math.atan2(x, rho0 - y); return [lon0 + th / n / r, Math.asin(Math.max(-1, Math.min(1, (C - (rho * n) ** 2) / (2 * n)))) / r]; };
+    return f;
   }
   const low48 = albers(${P48.lon0}, ${P48.lat0}, ${P48.p1}, ${P48.p2}), alaska = albers(${PAK.lon0}, ${PAK.lat0}, ${PAK.p1}, ${PAK.p2});
   const T48 = ${fmt(T48)}, AK = ${fmt(AK)};
-  // Map position of a longitude/latitude, in the map's own units (w by h). Alaska uses the inset.
+  // Map position of a longitude/latitude, in the map's own units (w by h). Alaska (state "AK") uses the inset;
+  // any other state never does, and with no state, a point far enough north and west counts as Alaska.
   function project(lon, lat, state) {
-    if (state === "AK" || (lat > 51 && lon < -129)) { const [x, y] = alaska(lon > 0 ? lon - 360 : lon, lat); return [AK.x + x * AK.k, AK.y - y * AK.k]; }
+    if (state === "AK" || (!state && lat > 51 && lon < -129)) { const [x, y] = alaska(lon > 0 ? lon - 360 : lon, lat); return [AK.x + x * AK.k, AK.y - y * AK.k]; }
     const [x, y] = low48(lon, lat); return [T48.x + x * T48.k, T48.y - y * T48.k];
   }
-  const M = { w: ${W}, h: ${H}, project, states: ${JSON.stringify(out)} };
+  // The longitude and latitude at a map position: the inverse of project, in the Alaska inset when ak is true.
+  function unproject(x, y, ak) {
+    return ak ? alaska.inv((x - AK.x) / AK.k, (AK.y - y) / AK.k) : low48.inv((x - T48.x) / T48.k, (T48.y - y) / T48.k);
+  }
+  const M = { w: ${W}, h: ${H}, project, unproject, states: ${JSON.stringify(out)} };
   if (typeof module === "object" && module.exports) module.exports = M;
   else root.SnowUSMap = M;
 })(typeof self !== "undefined" ? self : this);

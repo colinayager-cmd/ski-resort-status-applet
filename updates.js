@@ -12,7 +12,8 @@
     "SnowStoke now updates every hour: the snow at every resort, your favorites’ reports, forecasts and webcam pictures, and the news",
     "Added the owners of Bridger Bowl (a local nonprofit) and Loveland (the Upham family)",
     "Chamonix’s after-skiing events now open right in SnowStoke with all their details (when, price, ages, where and the description), and Claude translates the French titles and text into English, in the desktop app",
-    "Fixed Chamonix events that showed an icon’s name instead of their description"
+    "Fixed Chamonix events that showed an icon’s name instead of their description",
+    "Zoom into a state or a mountain area on the Snow map and it now shows the terrain on a topographic map (USGS’s National Map), in the desktop app and on the public page"
    ]
   },
   {

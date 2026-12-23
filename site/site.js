@@ -219,7 +219,7 @@
           listAnd(snowyS.slice(0, 3).map((x) => `${x.n} ${inch(x.avg)}`)) + `. Most at one ski area: ${withState(BY.get(top.id))}, ${inch(top.v)}.`;
     const src = sd ? `NOAA’s National Snowfall Analysis, to ${when(sd.at)}${m.k === "season" && sd.season ? `, since ${longDate(sd.season)}` : ""}. Estimates for each ski area’s location.` : "";
     const map = sv("svg", { viewBox: `0 0 ${MAPD.w} ${MAPD.h}`, role: "img", "aria-label": `Map of the US with each state shaded by the average new snow at its ski areas ${whatOf(m)}. ${sum} The lists and tables below give every value.` },
-      sv("defs", {}, sv("pattern", { id: "snowHatch", class: "hatch", patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)" },
+      sv("defs", {}, sv("filter", { id: "dotHalo", x: "-60%", y: "-60%", width: "220%", height: "220%", primitiveUnits: "objectBoundingBox" }, sv("feDropShadow", { dx: 0, dy: 0, stdDeviation: 0.14, "flood-color": "#000", "flood-opacity": 0.55 })), sv("pattern", { id: "snowHatch", class: "hatch", patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)" },
         sv("rect", { width: 6, height: 6 }), sv("line", { x1: 1.5, y1: 0, x2: 1.5, y2: 6 }))),
       sv("g", { class: "states" }, MAPD.states.map((st) => {
         const a = ABBR[st.n] || null;
@@ -246,7 +246,7 @@
       h("div", { class: "lhead" }, h("h2", { text: `Where it’s snowing: ${m.label.toLowerCase()}` }), h("p", { class: "src", text: src })),
       h("p", { class: "sum", text: sum }),
       h("div", { class: "snowgrid" },
-        h("figure", { class: "panel usmap" }, box, snowScale(m), h("p", { class: "src mcap", text: mapCaption(m) })),
+        h("figure", { class: "panel usmap" }, box, snowScale(m), h("p", { class: "src mcap", text: mapCaption(m) }), topoCredit()),
         snowAside(m, sts)),
       detS, det);
     if (detS.open) fillStateTable(detS);
@@ -254,6 +254,7 @@
     setPinOutline(box);
     setZoom(box, false);
   }
+  const topoCredit = () => window.SnowTopo ? h("p", { class: "src tcred", hidden: true }, "Topographic map: ", link(SnowTopo.CREDIT_URL, SnowTopo.CREDIT), ".") : null;
   const mapCaption = (m) => {
     const x = state.snowPin ? SN[state.snowPin] || state.snowPin : null;
     const crowd = " Where ski areas sit too close together to name, a dashed box gathers them: click it to zoom in on those mountains.";
@@ -376,11 +377,25 @@
     // A small state still shows its neighbors (at least a ninth of the map's width).
     return fitBox(x0, y0, x1, y1, Math.max(x1 - x0, y1 - y0) * 0.07 + 8, MAPD.w / 9);
   }
+  // The topographic map under the zoomed snow map (topo.js), its tiles loaded from USGS by the browser.
+  let topoLoad = null;
+  function topoFor(box) {
+    if (box._topo || !window.SnowTopo || !MAPD.unproject) return box._topo || null;
+    const svgEl = box.querySelector("svg"), cv = h("canvas", { class: "topo", "aria-hidden": "true" });
+    box.insertBefore(cv, svgEl);
+    box._topo = SnowTopo.create({ map: MAPD, svg: svgEl, canvas: cv, load: (topoLoad ??= SnowTopo.loader(SnowTopo.url)), onShow: (on) => {
+      box.classList.toggle("topo", on);
+      const cr = box.closest(".usmap")?.querySelector(".tcred");
+      if (cr) cr.hidden = !on;
+    } });
+    return box._topo;
+  }
   function setZoom(box, animate) {
     const svgEl = box.querySelector("svg"), to = zoomBox(box, state.snowPin);
     const vb = svgEl.viewBox.baseVal, from = [vb.x, vb.y, vb.width, vb.height];
     const a = curArea();
     box.classList.toggle("zoomed", !!state.snowPin);
+    topoFor(box)?.hide(!!state.snowPin);
     const back = box.querySelector(".mback");
     back.hidden = !state.snowPin;
     back.textContent = !a ? "← All states" : "← " + (state.snowStack.length > 1 ? state.snowStack[state.snowStack.length - 2].name : SN[state.snowPin] || state.snowPin);
@@ -391,7 +406,7 @@
     box._groups = [];
     cancelAnimationFrame(box._anim || 0);
     box._anim = 0;
-    const done = () => { svgEl.setAttribute("viewBox", to.map((v) => v.toFixed(2)).join(" ")); box._anim = 0; drawSnowLabels(); };
+    const done = () => { svgEl.setAttribute("viewBox", to.map((v) => v.toFixed(2)).join(" ")); box._anim = 0; drawSnowLabels(); if (state.snowPin) topoFor(box)?.show(state.snowPin); };
     if (!animate || from.every((v, i) => Math.abs(v - to[i]) < 0.01) || reduced()) { requestAnimationFrame(done); return; }
     const t0 = performance.now();
     const step = (t) => {

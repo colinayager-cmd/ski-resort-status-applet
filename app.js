@@ -994,7 +994,7 @@
     const src = state.listsBusy ? `Loading the snow reports: ${state.listsDone} of ${REGIONS.length} states…`
       : (m.past ? "Snowfall the resorts reported to OnTheSnow" : "OnTheSnow’s snowfall forecast for each resort") + (at ? `, ${state.live ? "checked" : "captured"} ${when(at)}` : "") + ".";
     const map = sv("svg", { viewBox: `0 0 ${MAPD.w} ${MAPD.h}`, role: "img", "aria-label": `Map of the US with each state shaded by ${m.past ? "the average new snow its ski areas reported" : "the average snow forecast for its ski areas"} ${m.what}. ${sum} The lists and tables below give every value.` },
-      sv("defs", {}, sv("pattern", { id: "snowHatch", class: "hatch", patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)" },
+      sv("defs", {}, sv("filter", { id: "dotHalo", x: "-60%", y: "-60%", width: "220%", height: "220%", primitiveUnits: "objectBoundingBox" }, sv("feDropShadow", { dx: 0, dy: 0, stdDeviation: 0.14, "flood-color": "#000", "flood-opacity": 0.55 })), sv("pattern", { id: "snowHatch", class: "hatch", patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)" },
         sv("rect", { width: 6, height: 6 }), sv("line", { x1: 1.5, y1: 0, x2: 1.5, y2: 6 }))),
       sv("g", { class: "states" }, MAPD.states.map((st) => {
         const a = ABBR[st.n] || null;
@@ -1021,7 +1021,7 @@
       h("div", { class: "lhead" }, h("h2", { text: `Where it’s snowing: ${m.label.toLowerCase()}` }), h("p", { class: "src", text: src })),
       h("p", { class: "sum", text: sum }),
       h("div", { class: "snowgrid" },
-        h("figure", { class: "panel usmap" }, box, snowScale(m), h("p", { class: "src mcap", text: mapCaption(m) })),
+        h("figure", { class: "panel usmap" }, box, snowScale(m), h("p", { class: "src mcap", text: mapCaption(m) }), topoCredit()),
         snowAside(m, sts)),
       detS, det);
     if (detS.open) fillStateTable(detS);
@@ -1029,12 +1029,14 @@
     setPinOutline(box);
     setZoom(box, false);
   }
+  const topoCredit = () => window.SnowTopo ? h("p", { class: "src tcred", hidden: true }, "Topographic map: ", link(SnowTopo.CREDIT_URL, SnowTopo.CREDIT), ".") : null;
   const mapCaption = (m) => {
     const x = state.snowPin ? SN[state.snowPin] || state.snowPin : null;
     const what = m.past ? `the new snow it reported ${m.what}` : `OnTheSnow’s forecast ${m.what}`;
     const crowd = " Where ski areas sit too close together to name, a dashed box gathers them: click it to zoom in on those mountains.";
-    if (curArea()) return `Each dot is a ski area, colored by ${what}. Point at a dot for its numbers or click it to open the resort.${crowd}`;
-    if (x) return `Each dot is one of ${x}’s ski areas, colored by ${what}. Point at a dot for its numbers, click it to open the resort, or click another state to move there.${crowd}`;
+    const terrain = state.live ? "" : " In the desktop app and on the public page, zoomed-in views also show the terrain on a topographic map.";
+    if (curArea()) return `Each dot is a ski area, colored by ${what}. Point at a dot for its numbers or click it to open the resort.${crowd}${terrain}`;
+    if (x) return `Each dot is one of ${x}’s ski areas, colored by ${what}. Point at a dot for its numbers, click it to open the resort, or click another state to move there.${crowd}${terrain}`;
     return (m.past ? `Each state’s color is the average new snow at its ski areas that reported ${recent(m)}.` : "Each state’s color is the average of OnTheSnow’s forecast for its ski areas.")
       + ` Point at a state to see every ski area’s ${m.past ? "snowfall" : "forecast"}, or click it to zoom in on its ski areas. Alaska is shown smaller, bottom left.`;
   };
@@ -1133,12 +1135,27 @@
     // A small state still shows its neighbors (at least a ninth of the map's width).
     return fitBox(x0, y0, x1, y1, Math.max(x1 - x0, y1 - y0) * 0.07 + 8, MAPD.w / 9);
   }
+  // The topographic map under the zoomed snow map (topo.js), in the desktop app, which reads the tiles itself.
+  function topoFor(box) {
+    if (box._topo) return box._topo;
+    const load = topoLoader();
+    if (!load) return null;
+    const svgEl = box.querySelector("svg"), cv = h("canvas", { class: "topo", "aria-hidden": "true" });
+    box.insertBefore(cv, svgEl);
+    box._topo = SnowTopo.create({ map: MAPD, svg: svgEl, canvas: cv, load, onShow: (on) => {
+      box.classList.toggle("topo", on);
+      const cr = box.closest(".usmap")?.querySelector(".tcred");
+      if (cr) cr.hidden = !on;
+    } });
+    return box._topo;
+  }
   // Glide to the picked state (or back out), then draw its ski areas.
   function setZoom(box, animate) {
     const svgEl = box.querySelector("svg"), to = zoomBox(box, state.snowPin);
     const vb = svgEl.viewBox.baseVal, from = [vb.x, vb.y, vb.width, vb.height];
     const a = curArea();
     box.classList.toggle("zoomed", !!state.snowPin);
+    topoFor(box)?.hide(!!state.snowPin);
     const back = box.querySelector(".mback");
     back.hidden = !state.snowPin;
     back.textContent = !a ? "← All states" : "← " + (state.snowStack.length > 1 ? state.snowStack[state.snowStack.length - 2].name : SN[state.snowPin] || state.snowPin);
@@ -1149,7 +1166,7 @@
     box._groups = [];
     cancelAnimationFrame(box._anim || 0);
     box._anim = 0;
-    const done = () => { svgEl.setAttribute("viewBox", to.map((v) => v.toFixed(2)).join(" ")); box._anim = 0; drawSnowLabels(); };
+    const done = () => { svgEl.setAttribute("viewBox", to.map((v) => v.toFixed(2)).join(" ")); box._anim = 0; drawSnowLabels(); if (state.snowPin) topoFor(box)?.show(state.snowPin); };
     if (!animate || from.every((v, i) => Math.abs(v - to[i]) < 0.5) || matchMedia("(prefers-reduced-motion: reduce)").matches) { requestAnimationFrame(done); return; }
     const t0 = performance.now();
     const step = (t) => {
@@ -2149,6 +2166,31 @@ ${JSON.stringify(texts)}`;
   }
   const curlText = async (url, name, opt) => D.fs.readFile(await curl(url, name, opt), "utf8");
   const short = (e) => String(e?.message || e).replace(/^.*returned error:\s*(\d+).*$/s, "HTTP $1").slice(0, 140);
+
+  // The topographic map's tiles (topo.js), read on this computer from USGS's National Map and kept in the
+  // app's folder, so each is fetched only once. A saved picture that a failed download cut short (it doesn't
+  // end as a JPEG or PNG does) is fetched again.
+  let topoLoad = null;
+  const picType = (b) => (b?.length > 40 ? (b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg" : b[0] === 0x89 && b[1] === 0x50 ? "image/png" : null) : null);
+  function picWhole(b) {
+    const n = b.length, tail = Array.from(b.subarray(n - 32));
+    return picType(b) === "image/png" ? String.fromCharCode(b[n - 8], b[n - 7], b[n - 6], b[n - 5]) === "IEND" : tail.some((v, i) => v === 0xff && tail[i + 1] === 0xd9);
+  }
+  function topoLoader() {
+    if (topoLoad || !state.live || !window.SnowTopo) return topoLoad;
+    let dir = null;
+    topoLoad = SnowTopo.loader(async (z, x, y) => {
+      await (dir ??= D.fs.mkdir(`${tmp}/topo`, { recursive: true }));
+      const name = `topo/${z}-${x}-${y}`;
+      let bytes = null;
+      try { bytes = await D.fs.readFile(`${tmp}/${name}`); } catch (e) { /* not fetched yet */ }
+      if (!(picType(bytes) && picWhole(bytes))) bytes = await D.fs.readFile(await curl(SnowTopo.url(z, x, y), name, { ua: NWS_UA, timeout: 20 }));
+      const type = picType(bytes);
+      if (!type) throw new Error("not a picture");
+      return URL.createObjectURL(new Blob([bytes], { type }));
+    });
+    return topoLoad;
+  }
 
   async function refreshResort(df) {
     const errors = [];

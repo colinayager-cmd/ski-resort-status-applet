@@ -168,6 +168,7 @@ write("index.html", fs.readFileSync(path.join(SITE, "index.html"), "utf8"));
 write("site.js", fs.readFileSync(path.join(SITE, "site.js"), "utf8"));
 write("parsers.js", fs.readFileSync(path.join(APP, "parsers.js"), "utf8"));
 write("usmap.js", fs.readFileSync(path.join(APP, "usmap.js"), "utf8"));
+write("topo.js", fs.readFileSync(path.join(APP, "topo.js"), "utf8"));
 write("resorts.js", resortsJs);
 write("data.json", JSON.stringify({ builtAt: now.toISOString(), snow, news }));
 if (fs.existsSync(path.join(SITE, "favicon.svg"))) fs.copyFileSync(path.join(SITE, "favicon.svg"), path.join(tmp, "favicon.svg"));

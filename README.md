@@ -38,7 +38,7 @@ Open a terminal in the same folder (step 3) and run steps 4 to 6 again. SnowStok
 
 - **Favorites**: the 15 resorts in `resorts.js`, each with runs and lifts open, new snow, the forecast, webcam pictures and the trail map.
 - **All resorts**: every US ski area with its owner, runs open and snowfall. Filter by state or owner.
-- **Snow map**: which states got the most snow. Click a state to see its resorts. Where they sit close together (Lake Tahoe, Summit County…), a dashed box gathers them: click it to zoom in on those mountains.
+- **Snow map**: which states got the most snow. Click a state to see its resorts on a topographic map of its terrain (USGS's National Map). Where they sit close together (Lake Tahoe, Summit County…), a dashed box gathers them: click it to zoom in on those mountains.
 - **News**: the latest stories from five ski news sites.
 - **Chamonix**: the valley's four ski areas, ranked by where the snow is best each day, the avalanche report, and what's on after skiing each night, with every event's details in English (Claude translates the French, on your own Claude account).
 
@@ -54,7 +54,7 @@ The snow reports come from OnTheSnow and the resorts' own sites, the forecasts f
 
 [colinayager-cmd.github.io/ski-resort-status-applet](https://colinayager-cmd.github.io/ski-resort-status-applet/) is a lighter SnowStoke that anyone can open, with nothing to install. To share it, send the link. A link to one resort works too, such as `https://colinayager-cmd.github.io/ski-resort-status-applet/#r/heavenly-mountain-resort`.
 
-- **Snow map**: new snow at every ski area in the last 24 hours, the last 3 days and the season so far, from NOAA's National Snowfall Analysis. Click a state, then a mountain area, to zoom in.
+- **Snow map**: new snow at every ski area in the last 24 hours, the last 3 days and the season so far, from NOAA's National Snowfall Analysis. Click a state, then a mountain area, to zoom in on a topographic map of the terrain.
 - **All resorts**: every ski area with its snowfall and owner, to sort, filter and search.
 - **Each resort**: the National Weather Service's 7-day forecast and storm warnings, live; NOAA's snowfall by day; its owner; and links to its webcams, snow report, runs open and trail map.
 - **News**: the latest headlines from four ski news sites. Each story opens on its own site.
@@ -77,6 +77,7 @@ A single web page with no build step and nothing to install beyond Node.js.
 | `resorts.js` | The favorite resorts, with their webcams and report sources |
 | `directory.js` | Every US ski area: its location, owner and trail map, with a source for each owner |
 | `usmap.js` | The outline map behind the Snow map (US Census Bureau state outlines, via us-atlas) |
+| `topo.js` | The topographic map under the zoomed Snow map: USGS's National Map tiles (public domain), warped to fit the outline map |
 | `trip.js` | A Chamonix trip's dates and the daily pick of where to ride. Change the dates with `node tools/trip.js dates YYYY-MM-DD YYYY-MM-DD` |
 | `updates.js` | The "What's new" log |
 | `site/` | The public page: `index.html`, `site.js` and `site.css`. It borrows the app's look from `index.html` |
