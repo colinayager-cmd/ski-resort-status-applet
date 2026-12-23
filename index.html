@@ -408,6 +408,21 @@ footer .upd .btn{background:transparent;border:2px solid rgba(255,255,255,.45)}
 .ev .en:hover{text-decoration-color:currentColor}
 .ev .em,.ev .ea{display:block;font-size:14px;color:var(--muted)}
 .ev .ea{color:var(--ink)}
+.ev details>summary{list-style:none;cursor:pointer;border-radius:6px}
+.ev details>summary::-webkit-details-marker{display:none}
+.ev summary .en::after{content:"";display:inline-block;width:.42em;height:.42em;margin:0 0 .14em .55em;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+.ev details[open]>summary .en::after{transform:rotate(45deg)}
+.ev details[open]>summary .ea{display:none}
+.ev summary:focus-visible{outline:2px solid var(--bar);outline-offset:3px}
+.ev .ex{margin-top:6px;font-size:15px;line-height:1.45}
+.ev .ex p{margin:0 0 8px}
+.ev .ex dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 0 8px}
+.ev .ex dt{font-weight:700;font-size:14px;color:var(--muted)}
+.ev .ex dd{margin:0;text-align:left;font-weight:400}
+.ev .ex .src{margin:0;font-size:13px}
+.after .trnote{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;margin-top:8px}
+.after .trnote .src{margin:0}
+@media (prefers-reduced-motion:reduce){.ev summary .en::after{transition:none}}
 .after>.src{margin-top:10px}
 .chamcard .links{margin:8px 0 0}
 @media (max-width:520px){.ev{grid-template-columns:minmax(0,1fr)}.ev .et{font-size:17px}.ev:has(.et:empty) .eb{grid-column:auto}.avrose{width:100%}}

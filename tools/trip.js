@@ -19,6 +19,8 @@ const APP = path.resolve(__dirname, "..");
 const P = require(path.join(APP, "parsers.js"));
 const FILE = path.join(APP, "trip.js");
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// The tourist office's calendar answers SnowStoke under its own name.
+const EV_UA = "SnowStoke/1.0 (desktop ski conditions app)";
 const OM_UA = "SnowStoke/1.0 (desktop ski conditions app)";
 
 function load() {
@@ -77,7 +79,7 @@ function evening(work, day) {
     const cards = [];
     for (let p = 0; p < 5; p++) {
       let got;
-      try { got = P.chamonixEventList(curl(P.calendarUrl(day, p), path.join(work, `cal-${p}.html`), UA, 2)); }
+      try { got = P.chamonixEventList(curl(P.calendarUrl(day, p), path.join(work, `cal-${p}.html`), EV_UA, 2)); }
       catch (e) { if (p === 0) throw e; break; }
       const fresh = got.filter((c) => !cards.some((x) => x.url === c.url));
       cards.push(...fresh);
@@ -86,7 +88,7 @@ function evening(work, day) {
     const items = [];
     for (const [i, c] of cards.filter((c) => P.eventLabelDays(c.label) <= 31).entries()) {
       let ev = null;
-      try { ev = P.chamonixEvent(curl(c.url, path.join(work, `ev-${i}.html`), UA, 2)); } catch (e) { ev = null; }
+      try { ev = P.chamonixEvent(curl(c.url, path.join(work, `ev-${i}.html`), EV_UA, 2)); } catch (e) { ev = null; }
       const it = P.eventItem(c, ev, day);
       if (it) items.push(it);
       spawnSync("sleep", ["0.5"]);

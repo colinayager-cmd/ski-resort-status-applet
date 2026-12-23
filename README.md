@@ -40,7 +40,7 @@ Open a terminal in the same folder (step 3) and run steps 4 to 6 again. SnowStok
 - **All resorts**: every US ski area with its owner, runs open and snowfall. Filter by state or owner.
 - **Snow map**: which states got the most snow. Click a state to see its resorts. Where they sit close together (Lake Tahoe, Summit County…), a dashed box gathers them: click it to zoom in on those mountains.
 - **News**: the latest stories from five ski news sites.
-- **Chamonix**: the valley's four ski areas, ranked by where the snow is best each day.
+- **Chamonix**: the valley's four ski areas, ranked by where the snow is best each day, the avalanche report, and what's on after skiing each night, with every event's details in English (Claude translates the French, on your own Claude account).
 
 A note at the top calls the page a saved preview and mentions the Claude desktop app. That part is about the original SnowStoke, which updates itself live; your copy shows what you saved in step 4.
 

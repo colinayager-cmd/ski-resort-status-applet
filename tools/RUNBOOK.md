@@ -38,7 +38,7 @@ SnowStoke's code also lives in the user's public GitHub repository, colinayager-
 - Count `node -e 'const D=require("./directory.js");console.log(D.resorts.filter(r=>r.tm).length)'` before and after, and log a line when maps were added or changed.
 - Areas with no published trail map get a run map that the app draws on the user's computer from OpenStreetMap (the Overpass API at overpass-api.de; parsers `osmQuery` and `osmRunMap`). Cloud sessions can't reach overpass-api.de: the connection drops, so don't treat that as a failure or try other mirrors. Don't change these parsers unless the user reports a problem.
 - Never fetch or scrape skimap.org: its terms forbid automated access.
-- The Chamonix tourist office's pages (en.chamonix.com) are for private use only. Only the app (on the user's computer) and `tools/trip.js` (for your private message to the user) read them. Never put what they say into the artifact: not in trip.js, data.json or the "What's new" log.
+- The Chamonix tourist office's pages (en.chamonix.com) are for private use only. Only the app (on the user's computer) and `tools/trip.js` (for your private message to the user) read them. Never put what they say into the artifact: not in trip.js, data.json or the "What's new" log. The same goes for Claude's English translations of their events, which the app keeps on the user's computer only.
 
 ## 4. Owners
 
@@ -63,6 +63,8 @@ SnowStoke's code also lives in the user's public GitHub repository, colinayager-
 - When it kept the old preview (FAIL "kept the old preview"): leave `mode` out (patch) and list only the files outside `preview/`, so the old preview stays.
 
 If the call reports a conflict (the user changed the app meanwhile), start again from step 1 with the new version. Don't overwrite their change.
+
+The page declares three capabilities, which `publish_files` keeps as they are: `desktop` (the desktop app), `ui`, and `sample`, with which the After skiing panel asks Claude, on the user's own account, to translate the tourist office's French. An update never calls `declare_capabilities`; if a change ever needs it, the declaration must still list all three.
 
 Then save the same changes to GitHub:
 

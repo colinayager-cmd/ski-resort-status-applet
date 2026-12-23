@@ -1035,7 +1035,14 @@
     const y1 = m[3] ? yr(m[3]) : mo1 > mo2 ? y2 - 1 : y2;
     return Math.round((Date.UTC(y2, mo2 - 1, +m[4]) - Date.UTC(y1, mo1 - 1, +m[1])) / 864e5) + 1;
   }
-  // An event's own page: its schema.org data and its "Rates", "Opening dates" and "Presentation" tabs.
+  // A <div> that opens at "at" in s: what is inside it, nested divs and all, and where its closing tag ends.
+  function divAt(s, at) {
+    const start = s.indexOf(">", at) + 1, re = /<div\b|<\/div\s*>/gi;
+    re.lastIndex = start;
+    for (let depth = 1, m; start && (m = re.exec(s)); ) if (!(depth += m[0][1] === "/" ? -1 : 1)) return { inner: s.slice(start, m.index), end: m.index + m[0].length };
+    return { inner: start ? s.slice(start) : "", end: s.length };
+  }
+  // An event's own page: its schema.org data and its "Presentation", "Rates" and "Opening dates" tabs.
   function chamonixEvent(html) {
     const s = String(html);
     let ld = null;
@@ -1043,16 +1050,27 @@
       try { const j = JSON.parse(m[1]); ld = (Array.isArray(j) ? j : [j]).find((x) => x && x["@type"] === "Event") || null; } catch (e) { ld = null; }
       if (ld) break;
     }
-    const tab = (k) => {
-      const m = new RegExp(`<div class="onglet-content[^"]*" data-onglet="${k}">([\\s\\S]*?)</div>\\s*</div>`, "i").exec(s);
-      return m ? htmlToText(m[1]).split("\n").map((l) => l.trim()).filter(Boolean) : [];
-    };
-    const dates = tab("ouvertures");
+    const tabHtml = (k) => { const m = new RegExp(`<div class="onglet-content[^"]*" data-onglet="${k}">`, "i").exec(s); return m ? divAt(s, m.index).inner : ""; };
+    const lines = (x) => htmlToText(x).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const dates = lines(tabHtml("ouvertures"));
     if (!ld && !dates.length) throw new Error("no event details found on the page");
+    // The presentation: its icons are font ligatures ("escalator_warning") to leave out, and an age block reads
+    // "minimum age" then "4 years old"; the rest is the description, in paragraphs.
+    let pres = tabHtml("presentation").replace(/<div class="picto[^"]*">[\s\S]*?<\/div>/gi, "")
+      .replace(/<(span|i)\b[^>]*class="[^"]*material-(?:icons|symbols)[^"]*"[^>]*>[\s\S]*?<\/\1>/gi, "");
+    const ages = [];
+    for (let m, n = 0; n < 4 && (m = /<div class="age-min-max[^"]*">/i.exec(pres)); n++) {
+      const b = divAt(pres, m.index), parts = lines(b.inner);
+      for (let i = 0; i < parts.length; i += 2) ages.push(parts[i + 1] ? `${parts[i][0].toUpperCase()}${parts[i].slice(1)}: ${parts[i + 1]}` : parts[i]);
+      pres = pres.slice(0, m.index) + pres.slice(b.end);
+    }
+    const about = lines(pres).join("\n");
     const str = (v) => (typeof v === "string" && v.trim() ? decodeEntities(v).trim() : null);
     const loc = (ld && typeof ld.location === "object" && ld.location) || {};
-    return { n: str(ld?.name), start: str(ld?.startDate), end: str(ld?.endDate), place: str(loc.name), town: str(loc.address?.addressLocality),
-      rates: tab("tarifs"), dates, about: tab("presentation").join(" ").slice(0, 400) };
+    const ad = (loc.address && typeof loc.address === "object" && loc.address) || {};
+    const addr = [str(ad.streetAddress), [str(ad.postalCode), str(ad.addressLocality)].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null;
+    return { n: str(ld?.name), start: str(ld?.startDate), end: str(ld?.endDate), place: str(loc.name), town: str(ad.addressLocality), addr,
+      rates: lines(tabHtml("tarifs")), dates, ages, about: about.length > 1500 ? about.slice(0, 1500).replace(/\s+\S*$/, "") + "…" : about };
   }
   // Clock times in a line, in minutes after midnight: "between 5.30 pm and 10.30 pm", "from 8 pm", "de 19h à 21h".
   function clockTimes(line) {
@@ -1122,7 +1140,8 @@
     const when = w.start == null ? "unknown" : w.start >= 930 ? "evening" : w.end != null && w.end >= 1050 ? "late" : "day";
     return { t, url: card.url, town: VILLAGE(ev?.town || card.town), place: place && fold(place) !== fold(t) ? place : null, start: w.start, end: w.end, when,
       kind: eventKind(t, place), family: /enfants?-famille/.test(card.url) || /\b(famille|family|enfants?|kids?|children|jeune public)\b/.test(fold(t)),
-      price: ev ? eventPrice(ev.rates) : null, about: ev?.about && fold(ev.about) !== fold(t) ? ev.about : null };
+      price: ev ? eventPrice(ev.rates) : null, about: ev?.about && fold(ev.about) !== fold(t) ? ev.about : null,
+      rates: ev?.rates || [], dates: ev?.dates || [], ages: ev?.ages || [], addr: ev?.addr || null };
   }
 
   const api = { onTheSnow, otsState, otsTrailMap, otsInfo, massanutten, beech, sugar, bryce, elk, bearCreek, htmlToText, decodeEntities, easternIso, snowRange, nwsPoint, nwsForecast, nwsAlerts, openMeteo, nwsKind, osmQuery, osmRunMap, LIFT_KINDS,
