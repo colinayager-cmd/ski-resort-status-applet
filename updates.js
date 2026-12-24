@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-24",
+   "items": [
+    "Added the owners of Brundage Mountain (Brundage Mountain Holdings, a local group) and Lost Trail Powder Mountain (the Grasser family)"
+   ]
+  },
+  {
    "date": "2026-12-23",
    "items": [
     "Added the owners of Mission Ridge and Blacktail Mountain (Larry Scrivanich) and Sierra-at-Tahoe (Alex Gillett and Jeff Joyce)"
@@ -44,7 +50,7 @@
    ]
   }
  ],
- "checked": "2026-12-23T11:21:49.559Z"
+ "checked": "2026-12-24T11:17:05.894Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
