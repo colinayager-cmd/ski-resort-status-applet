@@ -18,7 +18,7 @@ const path = require("path");
 const APP = path.resolve(__dirname, "..");
 const P = require(path.join(APP, "parsers.js"));
 const FILE = path.join(APP, "trip.js");
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const UA = "SnowStoke/1.0 (desktop ski conditions app)";
 // The tourist office's calendar answers SnowStoke under its own name.
 const EV_UA = "SnowStoke/1.0 (desktop ski conditions app)";
 const OM_UA = "SnowStoke/1.0 (desktop ski conditions app)";

@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const P = require("../parsers.js");
 const D = require("./dir.js");
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const UA = "SnowStoke/1.0 (desktop ski conditions app)";
 
 const arg = process.argv[2] || "";
 if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(arg)) { console.log("usage: node tools/add-resort.js <region>/<slug>"); process.exit(1); }

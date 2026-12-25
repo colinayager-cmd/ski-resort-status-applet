@@ -4,6 +4,13 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-25",
+   "items": [
+    "Added the owners of Alyeska Resort (Pomeroy Lodging), Sugar Bowl (Sugar Bowl Corporation) and Mt. Spokane (Mt. Spokane 2000, a nonprofit)",
+    "SnowStoke’s hourly and daily updates now tell resort websites they are SnowStoke, instead of giving a web browser’s name"
+   ]
+  },
+  {
    "date": "2026-12-24",
    "items": [
     "Added the owners of Brundage Mountain (Brundage Mountain Holdings, a local group) and Lost Trail Powder Mountain (the Grasser family)"
@@ -50,7 +57,7 @@
    ]
   }
  ],
- "checked": "2026-12-24T11:17:05.894Z"
+ "checked": "2026-12-25T11:24:15.611Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;

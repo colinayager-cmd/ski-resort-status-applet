@@ -10,7 +10,7 @@ const path = require("path");
 const P = require("../parsers.js");
 const D = require("./dir.js");
 
-const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const UA = "SnowStoke/1.0 (desktop ski conditions app)";
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "snowstoke-maps-"));
 
 function curl(url, file) {
