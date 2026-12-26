@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-26",
+   "items": [
+    "Added the owners of Red Lodge Mountain (JMA Ventures) and Mt. Hood Meadows (the Drake family)"
+   ]
+  },
+  {
    "date": "2026-12-25",
    "items": [
     "Added the owners of Alyeska Resort (Pomeroy Lodging), Sugar Bowl (Sugar Bowl Corporation) and Mt. Spokane (Mt. Spokane 2000, a nonprofit)",
@@ -57,7 +63,7 @@
    ]
   }
  ],
- "checked": "2026-12-25T11:24:15.611Z"
+ "checked": "2026-12-26T11:16:05.614Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
