@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-27",
+   "items": [
+    "Added the owner of Great Divide (the Crawford and Moran families)"
+   ]
+  },
+  {
    "date": "2026-12-26",
    "items": [
     "Added the owners of Red Lodge Mountain (JMA Ventures) and Mt. Hood Meadows (the Drake family)"
@@ -63,7 +69,7 @@
    ]
   }
  ],
- "checked": "2026-12-26T11:16:05.614Z"
+ "checked": "2026-12-27T11:14:01.736Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
