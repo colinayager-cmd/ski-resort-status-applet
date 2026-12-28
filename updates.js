@@ -4,6 +4,13 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-28",
+   "items": [
+    "Added the owners of Timberline Lodge (R.L.K. and Company, the Kohnstamm family’s firm), White Pass (five Yakima business partners) and Mt. Rose (the Buser family)",
+    "Updated Wolf Creek’s trail map (Colorado) to OnTheSnow’s December 2026 version, with a link to the resort’s own map"
+   ]
+  },
+  {
    "date": "2026-12-27",
    "items": [
     "Added the owner of Great Divide (the Crawford and Moran families)"
@@ -69,7 +76,7 @@
    ]
   }
  ],
- "checked": "2026-12-27T11:14:01.736Z"
+ "checked": "2026-12-28T11:16:20.221Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
