@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-29",
+   "items": [
+    "Added the owners of Anthony Lakes (the Anthony Lakes Outdoor Recreation Association, a local nonprofit), Mt. Baker (Mt. Baker Ski Area, Inc., locally owned since 1953) and Hoodoo (Chuck Shepard)"
+   ]
+  },
+  {
    "date": "2026-12-28",
    "items": [
     "Added the owners of Timberline Lodge (R.L.K. and Company, the Kohnstamm family’s firm), White Pass (five Yakima business partners) and Mt. Rose (the Buser family)",
@@ -76,7 +82,7 @@
    ]
   }
  ],
- "checked": "2026-12-28T11:16:20.221Z"
+ "checked": "2026-12-29T11:14:38.681Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
