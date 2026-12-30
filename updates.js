@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-30",
+   "items": [
+    "Added the owners of Ski Apache (the Mescalero Apache Tribe, since 1963), Diamond Peak (the Incline Village General Improvement District, the town's public agency) and Mt. Baldy (Mt. Baldy Ski Lifts, majority owned by Ron Ellingson)"
+   ]
+  },
+  {
    "date": "2026-12-29",
    "items": [
     "Added the owners of Anthony Lakes (the Anthony Lakes Outdoor Recreation Association, a local nonprofit), Mt. Baker (Mt. Baker Ski Area, Inc., locally owned since 1953) and Hoodoo (Chuck Shepard)"
@@ -82,7 +88,7 @@
    ]
   }
  ],
- "checked": "2026-12-29T11:14:38.681Z"
+ "checked": "2026-12-30T11:14:16.341Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
