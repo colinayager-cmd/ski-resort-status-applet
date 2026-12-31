@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2026-12-31",
+   "items": [
+    "Added the owners of Kissing Bridge (Rhett McNulty, a California tech investor, since 2024), Eagle Point (Shane Gadbaw, who is keeping it closed this winter after the Cottonwood Fire) and Mount Bohemia (its founder, Lonie Glieberman)"
+   ]
+  },
+  {
    "date": "2026-12-30",
    "items": [
     "Added the owners of Ski Apache (the Mescalero Apache Tribe, since 1963), Diamond Peak (the Incline Village General Improvement District, the town's public agency) and Mt. Baldy (Mt. Baldy Ski Lifts, majority owned by Ron Ellingson)"
@@ -88,7 +94,7 @@
    ]
   }
  ],
- "checked": "2026-12-30T11:14:16.341Z"
+ "checked": "2026-12-31T11:14:16.267Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
