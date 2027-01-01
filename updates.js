@@ -4,6 +4,12 @@
   const U = {
  "log": [
   {
+   "date": "2027-01-01",
+   "items": [
+    "Added the owner of Showdown Montana (Katie Boedecker)"
+   ]
+  },
+  {
    "date": "2026-12-31",
    "items": [
     "Added the owners of Kissing Bridge (Rhett McNulty, a California tech investor, since 2024), Eagle Point (Shane Gadbaw, who is keeping it closed this winter after the Cottonwood Fire) and Mount Bohemia (its founder, Lonie Glieberman)"
@@ -94,7 +100,7 @@
    ]
   }
  ],
- "checked": "2026-12-31T11:14:16.267Z"
+ "checked": "2027-01-01T11:11:56.455Z"
 };
   if (typeof module === "object" && module.exports) module.exports = U;
   else root.SnowUpdates = U;
